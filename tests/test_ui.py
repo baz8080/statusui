@@ -76,14 +76,14 @@ def scheme_tokens():
 
 def contrast(fg, bg):
     def lum(hx):
-        def chan(c):
-            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        def chan(channel):
+            return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
 
-        r, g, b = (chan(int(hx[i : i + 2], 16) / 255) for i in (1, 3, 5))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        red, green, blue = (chan(int(hx[i : i + 2], 16) / 255) for i in (1, 3, 5))
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
-    a, b = lum(fg), lum(bg)
-    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    fg_lum, bg_lum = lum(fg), lum(bg)
+    return (max(fg_lum, bg_lum) + 0.05) / (min(fg_lum, bg_lum) + 0.05)
 
 
 class TestCss(unittest.TestCase):
@@ -563,11 +563,11 @@ class TestSearchHits(unittest.TestCase):
         "Carlow": ["Tullow"],
     }
 
-    def hits(self, q):
+    def hits(self, query):
         harness = (
             self.BUNDLE
             + f"""
-console.log(JSON.stringify(searchHits({json.dumps(q)},
+console.log(JSON.stringify(searchHits({json.dumps(query)},
   {json.dumps(self.COUNTIES)}, {json.dumps(self.INDEX)})));
 """
         )

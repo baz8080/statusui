@@ -9,25 +9,25 @@ var MFULL = ["January","February","March","April","May","June",
 var D3 = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var PARTIAL_NOTE = " - only part of this day was recorded";
 
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (symbol) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[symbol];
   });
 }
-function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
 function monthLabel(ym) { return M3[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4); }
 function monthLabelLong(ym) { return MFULL[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4); }
-function fmtDays(n) {
-  if (n < 2) return "1 day";
-  if (n < 60) return n + " days";
-  return (n / 30.44).toFixed(1) + " months";
+function fmtDays(count) {
+  if (count < 2) return "1 day";
+  if (count < 60) return count + " days";
+  return (count / 30.44).toFixed(1) + " months";
 }
 // `days` formats the whole-days branch; the default keeps days as days
-function fmtHours(h, days) {
-  if (h < 1) return Math.round(h * 60) + " min";
-  if (h < 48) return h.toFixed(h < 10 ? 1 : 0) + " h";
-  var n = Math.round(h / 24);
-  return days ? days(n) : n + (n === 1 ? " day" : " days");
+function fmtHours(hours, days) {
+  if (hours < 1) return Math.round(hours * 60) + " min";
+  if (hours < 48) return hours.toFixed(hours < 10 ? 1 : 0) + " h";
+  var wholeDays = Math.round(hours / 24);
+  return days ? days(wholeDays) : wholeDays + (wholeDays === 1 ? " day" : " days");
 }
 // "2026-08-16T20:21" -> "16 Aug, 20:21", or "16 Aug 2026, 20:21" with the year
 function when(ts, withYear) {
@@ -38,8 +38,8 @@ function when(ts, withYear) {
 // "2026-08-01" -> "Sat 1 Aug": a date the way a reader says one. The ISO
 // string stays behind the scenes for sorting and comparisons.
 function fmtDay(iso) {
-  var d = new Date(iso.slice(0, 10) + "T00:00:00Z");
-  return D3[d.getUTCDay()] + " " + d.getUTCDate() + " " + M3[d.getUTCMonth()];
+  var day = new Date(iso.slice(0, 10) + "T00:00:00Z");
+  return D3[day.getUTCDay()] + " " + day.getUTCDate() + " " + M3[day.getUTCMonth()];
 }
 // fmtDay plus the year, only when it isn't the year of `today` — the caller's
 // clock as an ISO string, so a page rebuilt later renders the same.
@@ -51,10 +51,10 @@ function fmtDate(iso, today) {
 // aria-pressed carries the .on state to screen readers, which otherwise hear
 // five identical buttons with no way to tell which month is showing
 function monthTabs(months, current, fn) {
-  return months.map(function (m) {
-    var on = m === current;
+  return months.map(function (month) {
+    var on = month === current;
     return '<button class="' + (on ? "on" : "") + '" aria-pressed="' + on + '" onclick="' +
-      fn + "('" + m + "')\">" + monthLabel(m) + "</button>";
+      fn + "('" + month + "')\">" + monthLabel(month) + "</button>";
   }).join("");
 }
 
@@ -62,11 +62,11 @@ function monthTabs(months, current, fn) {
 function revealMonthTab(strip) {
   var on = strip && strip.querySelector("button.on");
   if (!on) return;
-  var s = strip.getBoundingClientRect();
-  var b = on.getBoundingClientRect();
+  var stripBox = strip.getBoundingClientRect();
+  var tabBox = on.getBoundingClientRect();
   var pad = 16;
-  if (b.left < s.left + pad) strip.scrollLeft += b.left - s.left - pad;
-  else if (b.right > s.right - pad) strip.scrollLeft += b.right - s.right + pad;
+  if (tabBox.left < stripBox.left + pad) strip.scrollLeft += tabBox.left - stripBox.left - pad;
+  else if (tabBox.right > stripBox.right - pad) strip.scrollLeft += tabBox.right - stripBox.right + pad;
 }
 
 // A rotate or window resize narrows the strip without re-rendering it, which
@@ -88,9 +88,9 @@ function dayCells(cells, ym, describe, partial) {
   var out = "";
   for (var i = 0; i < cells.length; i++) {
     var date = ym + "-" + String(i + 1).padStart(2, "0");
-    var d = describe(cells[i], date), cap = d[1];
-    if (d[2] !== false && partial && partial.indexOf(date) !== -1) cap += PARTIAL_NOTE;
-    out += '<i class="' + d[0] + '" data-cap="' + esc(cap) + '"></i>';
+    var described = describe(cells[i], date), cap = described[1];
+    if (described[2] !== false && partial && partial.indexOf(date) !== -1) cap += PARTIAL_NOTE;
+    out += '<i class="' + described[0] + '" data-cap="' + esc(cap) + '"></i>';
   }
   return out;
 }
@@ -98,8 +98,8 @@ function dayCells(cells, ym, describe, partial) {
 /* --- loading a per-place shard ------------------------------------------ */
 // A query string on a file:// URL is part of the path, so cache-busting there
 // would 404 the shard this mechanism exists to keep loadable.
-function cacheBust(D) {
-  return location.protocol === "file:" ? "" : "?v=" + encodeURIComponent(D.generated);
+function cacheBust(data) {
+  return location.protocol === "file:" ? "" : "?v=" + encodeURIComponent(data.generated);
 }
 
 // Injected <script>, not fetch: the site has to work opened straight off disk,
@@ -113,8 +113,8 @@ function loadShard(state, key, src, isLoaded, done) {
   if (isLoaded()) state[key] = "ok";
   if (state[key] === "ok" || state[key] === "loading") return done();
   state[key] = "loading";
-  var s = document.createElement("script");
-  s.src = src;
+  var script = document.createElement("script");
+  script.src = src;
   var settled = false;
   var timer = setTimeout(finish, SHARD_TIMEOUT_MS);
   function finish() {
@@ -128,48 +128,48 @@ function loadShard(state, key, src, isLoaded, done) {
     state[key] = isLoaded() ? "ok" : "error";
     done();
   }
-  s.onload = finish;
-  s.onerror = finish;
-  document.head.appendChild(s);
+  script.onload = finish;
+  script.onerror = finish;
+  document.head.appendChild(script);
 }
 
 // A hold that is never released would blank the page, so each one gives up, but only
 // after a shard's own timeout has had its chance to release it with the error drawn.
 function pending(on) {
-  var h = document.documentElement;
+  var root = document.documentElement;
   pending.owned = true;
   clearTimeout(pending.timer);
-  h.classList.toggle("wait", !!on);
+  root.classList.toggle("wait", !!on);
   if (on) {
-    pending.timer = setTimeout(function () { h.classList.remove("wait"); }, SHARD_TIMEOUT_MS + 2000);
+    pending.timer = setTimeout(function () { root.classList.remove("wait"); }, SHARD_TIMEOUT_MS + 2000);
   }
 }
 
 /* --- the place search ---------------------------------------------------- */
 // Ranked hits for a place query against {county: [entry]}, where an entry is a
-// name or a [name, target] pair: counties whose own name starts with q come
+// name or a [name, target] pair: counties whose own name starts with `query` come
 // first, then indexed names by how early they match, alphabetical within a
 // rank, capped at 40 so one keystroke cannot render a thousand buttons. Pure,
-// and lowercases q itself, so it is safe standalone.
+// and lowercases `query` itself, so it is safe standalone.
 //
 // A hit is [name, county], or [name, county, target] when the entry carried
 // one. The target is shipped by the site rather than derived here because the
 // slug above is not statusui.slug: it leaves a fada as a dash, which would send
 // 20 of Ireland's place names to a URL that does not exist.
-function searchHits(q, counties, index) {
-  q = q.toLowerCase();
+function searchHits(query, counties, index) {
+  query = query.toLowerCase();
   var hits = [];
   // Counties first, so typing a county name never buries it under the places
   // inside it.
-  counties.forEach(function (c) {
-    if (c.toLowerCase().indexOf(q) === 0) hits.push([c, c, 0]);
+  counties.forEach(function (county) {
+    if (county.toLowerCase().indexOf(query) === 0) hits.push([county, county, 0]);
   });
-  counties.forEach(function (c) {
-    (index[c] || []).forEach(function (entry) {
+  counties.forEach(function (county) {
+    (index[county] || []).forEach(function (entry) {
       var plain = typeof entry === "string";
       var name = plain ? entry : entry[0];
-      var at = name.toLowerCase().indexOf(q);
-      if (at !== -1) hits.push([name, c, at + 1, plain ? null : entry[1]]);
+      var at = name.toLowerCase().indexOf(query);
+      if (at !== -1) hits.push([name, county, at + 1, plain ? null : entry[1]]);
     });
   });
   hits.sort(function (a, b) { return a[2] - b[2] || a[0].localeCompare(b[0]); });
@@ -220,8 +220,8 @@ function bindSearch(opts) {
     waiting.push(then);
     if (state === "loading") return;
     state = "loading";
-    var s = document.createElement("script");
-    s.src = opts.src;
+    var script = document.createElement("script");
+    script.src = opts.src;
     // settled, as in loadShard: a timed-out script's late onload must not
     // re-run finish against a retry's state and flush its queue early
     var settled = false;
@@ -231,20 +231,20 @@ function bindSearch(opts) {
       settled = true;
       clearTimeout(timer);
       state = opts.loaded() ? "ok" : "error";
-      var q = waiting;
+      var queued = waiting;
       waiting = [];
-      q.forEach(function (fn) { fn(); });
+      queued.forEach(function (fn) { fn(); });
     }
-    s.onload = finish;
-    s.onerror = finish;
-    document.head.appendChild(s);
+    script.onload = finish;
+    script.onerror = finish;
+    document.head.appendChild(script);
   }
   function show() {
     // The query is re-read rather than captured: a callback queued behind the
     // index load fires after the reader has typed more, and the newest query
     // is the one they are waiting on.
-    var q = opts.input.value.trim();
-    if (q.length < 2) { opts.results.hidden = true; return; }
+    var query = opts.input.value.trim();
+    if (query.length < 2) { opts.results.hidden = true; return; }
     // A callback queued behind the fetch must not reopen a dropdown the
     // reader dismissed while it was in flight; focus still on the box means
     // they are typing, not dismissing.
@@ -255,19 +255,19 @@ function bindSearch(opts) {
       opts.results.innerHTML = '<div class="none">Search is unavailable - try reloading.</div>';
       return;
     }
-    var hits = searchHits(q, opts.counties, idx);
+    var hits = searchHits(query, opts.counties, idx);
     opts.results.innerHTML = hits.length
-      ? hits.map(function (h) {
-          var rc = opts.note ? opts.note(h[0], h[1], h[2])
-            : (h[0] === h[1] && h[2] == null ? "" : h[1]);
-          var attrs = ' data-c="' + esc(h[1]) + '"' +
-            (h[2] == null ? "" : ' data-t="' + esc(h[2]) + '"');
-          var body = esc(h[0]) + (rc ? ' <span class="rc">' + esc(rc) + "</span>" : "");
+      ? hits.map(function (hit) {
+          var rc = opts.note ? opts.note(hit[0], hit[1], hit[2])
+            : (hit[0] === hit[1] && hit[2] == null ? "" : hit[1]);
+          var attrs = ' data-c="' + esc(hit[1]) + '"' +
+            (hit[2] == null ? "" : ' data-t="' + esc(hit[2]) + '"');
+          var body = esc(hit[0]) + (rc ? ' <span class="rc">' + esc(rc) + "</span>" : "");
           return opts.href
-            ? '<a href="' + esc(opts.href(h[1], h[2])) + '"' + attrs + ">" + body + "</a>"
+            ? '<a href="' + esc(opts.href(hit[1], hit[2])) + '"' + attrs + ">" + body + "</a>"
             : "<button" + attrs + ">" + body + "</button>";
         }).join("")
-      : '<div class="none">Nothing matching “' + esc(q) + '”</div>';
+      : '<div class="none">Nothing matching “' + esc(query) + '”</div>';
   }
   opts.input.addEventListener("input", function () {
     if (opts.input.value.trim().length < 2) { opts.results.hidden = true; return; }
@@ -279,23 +279,23 @@ function bindSearch(opts) {
   });
   // data-c rather than an inline onclick: a name with an apostrophe would need
   // escaping twice over, and one delegated listener survives every re-render.
-  opts.results.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-c]");
+  opts.results.addEventListener("click", function (event) {
+    var choice = event.target.closest("[data-c]");
     // bounded to the dropdown: the selector lost its `button` qualifier when
     // hits became links, so an unmatched click would otherwise climb out of
     // the box and pick up any ancestor a site happens to mark with data-c
-    if (!b || !opts.results.contains(b)) return;
+    if (!choice || !opts.results.contains(choice)) return;
     // a modified click on a real link is the reader asking for a new tab, so
     // it is the browser's to handle. Only when there is a link: without href a
     // hit is a button, nothing would follow it, and the pick still has to run.
     if (opts.href &&
-        (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) return;
+        (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button)) return;
     opts.input.value = "";
     opts.results.hidden = true;
-    if (opts.pick(b.dataset.c, b.dataset.t) === true) e.preventDefault();
+    if (opts.pick(choice.dataset.c, choice.dataset.t) === true) event.preventDefault();
   });
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest(".search")) opts.results.hidden = true;
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".search")) opts.results.hidden = true;
   });
 }
 
@@ -304,6 +304,6 @@ function bindSearch(opts) {
 // stays out of it: a reader cares where the record stops, not when the site
 // was assembled. Past the threshold the date itself goes red, which says the
 // record is not current without claiming to know why it is not.
-function stampLine(D) {
-  return "Data to " + (D.stale ? '<span class="stale">' : "<span>") + esc(D.observed) + "</span>.";
+function stampLine(data) {
+  return "Data to " + (data.stale ? '<span class="stale">' : "<span>") + esc(data.observed) + "</span>.";
 }

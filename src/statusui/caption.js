@@ -10,9 +10,9 @@
 // Touch pointerover is dropped: it fires on scroll-starts and on taps,
 // filling the strip that (hover: none) hides while empty.
 function bindDayCaption() {
-  var show = function (e) {
-    if (e.type === "pointerover" && e.pointerType === "touch") return;
-    var cell = e.target.closest(".bar i[data-cap]");
+  var show = function (event) {
+    if (event.type === "pointerover" && event.pointerType === "touch") return;
+    var cell = event.target.closest(".bar i[data-cap]");
     if (!cell) return;
     var host = cell.closest(".row, .card");
     var cap = host && host.querySelector(".daycap");

@@ -4,8 +4,8 @@
    too, so the app keeps every name it had. */
 "use strict";
 
-function num(n) { return n.toLocaleString("en-IE"); }
-function plural(n, word) { return num(n) + " " + word + (n === 1 ? "" : "s"); }
+function num(count) { return count.toLocaleString("en-IE"); }
+function plural(count, word) { return num(count) + " " + word + (count === 1 ? "" : "s"); }
 
 // A stamp asks the reader to do timezone arithmetic to answer the only
 // question they had: is this current? Past `staleHours` the warning, not the
