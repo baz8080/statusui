@@ -30,6 +30,8 @@ jobs:
       UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: astral-sh/setup-uv@v10.0.1
         with:
@@ -46,6 +48,9 @@ jobs:
 
       - name: Format
         run: uv run ruff format --check
+
+      - name: Style of changed lines
+        run: uv run python scripts/style_check.py --base HEAD^1
 
       - uses: actions/setup-node@v6
         with:
