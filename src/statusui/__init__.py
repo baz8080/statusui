@@ -46,8 +46,18 @@ WAIT_HEAD = (
 )
 
 MONTH_NAMES = (
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 )
 
 # Monday-first, to index date.weekday() directly; ui.js's D3 is Sunday-first
@@ -122,7 +132,8 @@ def assemble(template, markers=None):
     return strip_comments(page)
 
 
-_JS_TOKEN = re.compile(r"""
+_JS_TOKEN = re.compile(
+    r"""
   (?P<ws>[ \t\r\n]+)
 | (?P<line>//[^\n]*)
 | (?P<block>/\*.*?\*/)
@@ -133,22 +144,40 @@ _JS_TOKEN = re.compile(r"""
 | (?P<open>\{)
 | (?P<close>\})
 | (?P<punct>.)
-""", re.X | re.S)
+""",
+    re.X | re.S,
+)
 _TEMPLATE_TEXT = re.compile(r"(?:[^`\\$]|\\.|\$(?!\{))*", re.S)
 _REGEX = re.compile(r"/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[A-Za-z]*")
 # A / after one of these opens a regex literal; after anything else it divides,
 # except after the ) of `if (...)` and its kin, which is tracked separately.
 _PAREN_STATEMENTS = {"if", "while", "for", "with"}
 _BEFORE_REGEX = {
-    "return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw",
-    "case", "do", "else", "yield", "await", *"(,=:[!&|?{};+-*%<>~^",
+    "return",
+    "typeof",
+    "instanceof",
+    "in",
+    "of",
+    "new",
+    "delete",
+    "void",
+    "throw",
+    "case",
+    "do",
+    "else",
+    "yield",
+    "await",
+    *"(,=:[!&|?{};+-*%<>~^",
 }
-_CSS_TOKEN = re.compile(r"""
+_CSS_TOKEN = re.compile(
+    r"""
   (?P<ws>[ \t\r\n]+)
 | (?P<block>/\*.*?\*/)
 | (?P<str>'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")
 | (?P<other>[^\s'"/]+|/)
-""", re.X | re.S)
+""",
+    re.X | re.S,
+)
 _REST_OF_LINE = re.compile(r"[ \t]*(?:\r?\n|$)")
 _BLOCK = re.compile(r"(<(style|script)\b([^>]*)>)(.*?)(</\2>)", re.S | re.I)
 
@@ -174,7 +203,7 @@ def _drop_comment(out, src, start, end, css=False):
         return rest.end()
     if "\n" in src[start:end]:
         out.append("\n")
-    elif out and not rest and src[end:end + 1] not in (" ", "\t"):
+    elif out and not rest and src[end : end + 1] not in (" ", "\t"):
         # JS reads a comment as a space (`a + /**/ +b` is not `a ++b`). CSS reads it as
         # nothing yet still ends a token (`.x/**/.y` is `.x.y`, `1px/**/-2px` is two),
         # which only an empty comment keeps
@@ -218,8 +247,9 @@ def strip_js(src):
             continue
         if text == "(":
             # not `arr.with(`, which is a call; `for await (` is a loop
-            parens.append(prev in _PAREN_STATEMENTS and before != "."
-                          or (prev, before) == ("await", "for"))
+            parens.append(
+                prev in _PAREN_STATEMENTS and before != "." or (prev, before) == ("await", "for")
+            )
         elif text == ")" and parens and parens.pop():
             before, prev = prev, "("  # `if (x) /re/` is a statement then a regex
             continue
@@ -255,6 +285,7 @@ def _strip_block(tag, body):
 
 def strip_comments(page):
     """Strip the comments from every inline <style> and classic <script> in `page`."""
+
     def one(m):
         tag, attrs = m.group(2).lower(), m.group(3)
         typed = re.search(r"\btype\s*=\s*['\"]?([\w/+.-]+)", attrs)
@@ -262,6 +293,7 @@ def strip_comments(page):
         if re.search(r"\bsrc\s*=", attrs) or data:
             return m.group()
         return m.group(1) + _strip_block(tag, m.group(4)) + m.group(5)
+
     return _BLOCK.sub(one, page)
 
 
