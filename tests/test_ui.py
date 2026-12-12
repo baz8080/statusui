@@ -24,18 +24,41 @@ CAPTION = statusui.caption_js()
 FRESH = statusui.freshness_js()
 
 needs_node = unittest.skipUnless(
-    shutil.which("node") or os.environ.get("CI") == "true", "node not available")
+    shutil.which("node") or os.environ.get("CI") == "true", "node not available"
+)
 
 
 # Every global the bundle defines. A consumer's test checks its own script
 # against statusui.js_globals(), so adding a name here is a deliberate act.
 JS_GLOBALS = {
-    "M3", "MFULL", "D3", "PARTIAL_NOTE",
-    "esc", "slug", "monthLabel", "monthLabelLong", "num", "plural",
-    "fmtDays", "fmtHours", "when", "fmtDay", "fmtDate", "monthTabs",
-    "revealMonthTab", "dayCells", "bindDayCaption", "bindMonthReveal",
-    "cacheBust", "SHARD_TIMEOUT_MS", "loadShard", "pending", "freshness", "stampLine",
-    "searchHits", "bindSearch",
+    "M3",
+    "MFULL",
+    "D3",
+    "PARTIAL_NOTE",
+    "esc",
+    "slug",
+    "monthLabel",
+    "monthLabelLong",
+    "num",
+    "plural",
+    "fmtDays",
+    "fmtHours",
+    "when",
+    "fmtDay",
+    "fmtDate",
+    "monthTabs",
+    "revealMonthTab",
+    "dayCells",
+    "bindDayCaption",
+    "bindMonthReveal",
+    "cacheBust",
+    "SHARD_TIMEOUT_MS",
+    "loadShard",
+    "pending",
+    "freshness",
+    "stampLine",
+    "searchHits",
+    "bindSearch",
 }
 
 
@@ -53,12 +76,14 @@ def scheme_tokens():
 
 def contrast(fg, bg):
     def lum(hx):
-        def chan(c):
-            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-        r, g, b = (chan(int(hx[i:i + 2], 16) / 255) for i in (1, 3, 5))
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
-    a, b = lum(fg), lum(bg)
-    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        def chan(channel):
+            return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+        red, green, blue = (chan(int(hx[i : i + 2], 16) / 255) for i in (1, 3, 5))
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    fg_lum, bg_lum = lum(fg), lum(bg)
+    return (max(fg_lum, bg_lum) + 0.05) / (min(fg_lum, bg_lum) + 0.05)
 
 
 class TestCss(unittest.TestCase):
@@ -89,8 +114,18 @@ class TestCss(unittest.TestCase):
 
     def test_tokens_are_declared_for_both_schemes(self):
         light = re.search(r":root\s*\{(.*?)\}", CSS, re.S).group(1)
-        for tok in ("--page", "--surface", "--ink", "--muted", "--good", "--critical",
-                    "--good-text", "--critical-text", "--row-cols", "--stats-cols"):
+        for tok in (
+            "--page",
+            "--surface",
+            "--ink",
+            "--muted",
+            "--good",
+            "--critical",
+            "--good-text",
+            "--critical-text",
+            "--row-cols",
+            "--stats-cols",
+        ):
             self.assertIn(tok + ":", light)
         dark = re.search(r"prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\}", CSS, re.S)
         self.assertIsNotNone(dark)
@@ -109,19 +144,25 @@ class TestCss(unittest.TestCase):
             for txt in ("--good-text", "--warning-text", "--serious-text", "--critical-text"):
                 for bg in ("--page", "--surface"):
                     self.assertGreaterEqual(
-                        contrast(tokens[txt], tokens[bg]), 4.5, f"{txt} on {bg}")
+                        contrast(tokens[txt], tokens[bg]), 4.5, f"{txt} on {bg}"
+                    )
 
     def test_fills_carry_the_lettering_set_on_them(self):
         # What .gradechip, .g-* and the banner actually pair. Every chip is a
         # plain token now, so every chip is in here.
         for tokens in scheme_tokens():
-            for fg, fill in (("#ffffff", "--good"), ("#ffffff", "--fair"),
-                             ("#ffffff", "--critical"), ("#ffffff", "--severe"),
-                             ("#ffffff", "--serious-deep"),
-                             ("#1a1a19", "--warning"),
-                             ("--ink-2", "--cell-empty")):
+            for fg, fill in (
+                ("#ffffff", "--good"),
+                ("#ffffff", "--fair"),
+                ("#ffffff", "--critical"),
+                ("#ffffff", "--severe"),
+                ("#ffffff", "--serious-deep"),
+                ("#1a1a19", "--warning"),
+                ("--ink-2", "--cell-empty"),
+            ):
                 self.assertGreaterEqual(
-                    contrast(tokens.get(fg, fg), tokens[fill]), 4.5, f"{fg} on {fill}")
+                    contrast(tokens.get(fg, fg), tokens[fill]), 4.5, f"{fg} on {fill}"
+                )
 
     def test_the_scale_runs_a_to_f_inclusive(self):
         # A site emits `gradechip g-<letter>` from its own band table, so a
@@ -253,8 +294,11 @@ class TestPython(unittest.TestCase):
 
     def test_day_cells_qualify_and_escape(self):
         out = statusui.day_cells(
-            "09", "2026-08", {"2026-08-01", "2026-08-02"},
-            {"0": "a & b", "9": "to come"}, qualify=lambda ch: ch not in "89",
+            "09",
+            "2026-08",
+            {"2026-08-01", "2026-08-02"},
+            {"0": "a & b", "9": "to come"},
+            qualify=lambda ch: ch not in "89",
         )
         self.assertIn('class="b0" data-cap="Sat 1 Aug: a &amp; b - only part', out)
         self.assertIn('class="b9" data-cap="Sun 2 Aug: to come"', out)
@@ -327,7 +371,8 @@ class TestPython(unittest.TestCase):
             (site / "pages" / "a.html").write_bytes(b"p" * 100)
             (site / "notes.txt").write_bytes(b"n" * 300)
             total, text = statusui.size_report(
-                site, 4096, "pages", "pages", extra=[("notes.txt", "on demand")])
+                site, 4096, "pages", "pages", extra=[("notes.txt", "on demand")]
+            )
         self.assertEqual(total, 3072)
         self.assertIn("(budget 4.0 KB)", text)
         self.assertIn("largest big.js", text)
@@ -414,8 +459,30 @@ class TestMirror(unittest.TestCase):
     dashes for the static URLs; the JS one does neither.
     """
 
-    HOURS = [0.02, 0.5, 0.99, 1, 1.15, 1.25, 1.45, 2.25, 2.5, 8.95, 9.94, 9.96, 10,
-             12.5, 23.5, 36, 47.9, 48, 60, 72, 24 * 90, 24 * 365]
+    HOURS = [
+        0.02,
+        0.5,
+        0.99,
+        1,
+        1.15,
+        1.25,
+        1.45,
+        2.25,
+        2.5,
+        8.95,
+        9.94,
+        9.96,
+        10,
+        12.5,
+        23.5,
+        36,
+        47.9,
+        48,
+        60,
+        72,
+        24 * 90,
+        24 * 365,
+    ]
     # 98.93 / 30.44 is exactly 3.25, a tie
     DAYS = [0, 1, 2, 59, 60, 61, 365, 98.93]
     WHEN = ["2026-08-16T20:21", "2026-01-06T09:05", "2025-12-31T23:59"]
@@ -424,7 +491,9 @@ class TestMirror(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        harness = cls.BUNDLE + f"""
+        harness = (
+            cls.BUNDLE
+            + f"""
 var hoursIn = {json.dumps(cls.HOURS)}, daysIn = {json.dumps(cls.DAYS)};
 var whenIn = {json.dumps(cls.WHEN)};
 console.log(JSON.stringify({{
@@ -442,6 +511,7 @@ console.log(JSON.stringify({{
   }}, ["2026-08-01", "2026-08-02"]),
 }}));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         assert run.returncode == 0, run.stderr
         cls.js = json.loads(run.stdout)
@@ -449,7 +519,8 @@ console.log(JSON.stringify({{
     def test_hours(self):
         self.assertEqual(self.js["hours"], [statusui.hours(h) for h in self.HOURS])
         self.assertEqual(
-            self.js["hoursAsDays"], [statusui.hours(h, statusui.days) for h in self.HOURS])
+            self.js["hoursAsDays"], [statusui.hours(h, statusui.days) for h in self.HOURS]
+        )
 
     def test_days(self):
         self.assertEqual(self.js["days"], [statusui.days(n) for n in self.DAYS])
@@ -462,15 +533,20 @@ console.log(JSON.stringify({{
     def test_fmt_day(self):
         self.assertEqual(self.js["fmtDay"], [statusui.fmt_day(t) for t in self.WHEN])
         self.assertEqual(
-            self.js["fmtDate"], [statusui.fmt_date(t, "2026-08-25") for t in self.WHEN])
+            self.js["fmtDate"], [statusui.fmt_date(t, "2026-08-25") for t in self.WHEN]
+        )
 
     def test_month_label(self):
         self.assertEqual(self.js["months"], [statusui.month_label(t[:7]) for t in self.WHEN])
 
     def test_day_cells(self):
         py = statusui.day_cells(
-            "09", "2026-08", {"2026-08-01", "2026-08-02"},
-            {"0": "quiet day", "9": "to come"}, qualify=lambda ch: ch != "9")
+            "09",
+            "2026-08",
+            {"2026-08-01", "2026-08-02"},
+            {"0": "quiet day", "9": "to come"},
+            qualify=lambda ch: ch != "9",
+        )
         self.assertEqual(self.js["cells"], py)
 
 
@@ -487,24 +563,25 @@ class TestSearchHits(unittest.TestCase):
         "Carlow": ["Tullow"],
     }
 
-    def hits(self, q):
-        harness = self.BUNDLE + f"""
-console.log(JSON.stringify(searchHits({json.dumps(q)},
+    def hits(self, query):
+        harness = (
+            self.BUNDLE
+            + f"""
+console.log(JSON.stringify(searchHits({json.dumps(query)},
   {json.dumps(self.COUNTIES)}, {json.dumps(self.INDEX)})));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
     def test_a_county_prefix_outranks_the_towns_inside_it(self):
         self.assertEqual(
-            self.hits("co"),
-            [["Cork", "Cork"], ["Cobh", "Cork"], ["Ballincollig", "Cork"]])
+            self.hits("co"), [["Cork", "Cork"], ["Cobh", "Cork"], ["Ballincollig", "Cork"]]
+        )
 
     def test_earlier_matches_rank_higher_and_ties_go_alphabetical(self):
-        self.assertEqual(
-            self.hits("ba"),
-            [["Balbriggan", "Dublin"], ["Ballincollig", "Cork"]])
+        self.assertEqual(self.hits("ba"), [["Balbriggan", "Dublin"], ["Ballincollig", "Cork"]])
 
     def test_the_query_is_lowercased_inside(self):
         self.assertEqual(self.hits("DÚN"), [["Dún Laoghaire", "Dublin"]])
@@ -512,9 +589,12 @@ console.log(JSON.stringify(searchHits({json.dumps(q)},
     def test_a_place_indexed_under_itself_renders_once(self):
         # lifts keys each station under its own name, so a prefix hit and a
         # substring hit are the same place
-        harness = self.BUNDLE + """
+        harness = (
+            self.BUNDLE
+            + """
 console.log(JSON.stringify(searchHits("co", ["Cork"], {"Cork": ["Cork", "Cobh"]})));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(json.loads(run.stdout), [["Cork", "Cork"], ["Cobh", "Cork"]])
@@ -522,36 +602,46 @@ console.log(JSON.stringify(searchHits("co", ["Cork"], {"Cork": ["Cork", "Cobh"]}
     def test_a_pair_yields_a_triple_and_a_string_yields_a_pair(self):
         # the mixed index is the real one: a site indexes names it has a page
         # for beside names it does not
-        harness = self.BUNDLE + """
+        harness = (
+            self.BUNDLE
+            + """
 console.log(JSON.stringify(searchHits("na", ["Kildare"],
   {"Kildare": [["Naas", "naas"], "Nass Road"]})));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(
-            json.loads(run.stdout),
-            [["Naas", "Kildare", "naas"], ["Nass Road", "Kildare"]])
+            json.loads(run.stdout), [["Naas", "Kildare", "naas"], ["Nass Road", "Kildare"]]
+        )
 
     def test_a_targeted_name_that_is_also_a_county_keeps_its_own_row(self):
         # fourteen Irish towns share their county's name and have a page of
         # their own; the county still ranks first, so typing "sligo" lands on
         # the county, but the town is one row down instead of nowhere
-        harness = self.BUNDLE + """
+        harness = (
+            self.BUNDLE
+            + """
 console.log(JSON.stringify(searchHits("cor", ["Cork"],
   {"Cork": [["Cork", "cork"], "Cobh", "Corkbeg"]})));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(
             json.loads(run.stdout),
-            [["Cork", "Cork"], ["Cork", "Cork", "cork"], ["Corkbeg", "Cork"]])
+            [["Cork", "Cork"], ["Cork", "Cork", "cork"], ["Corkbeg", "Cork"]],
+        )
 
     def test_hits_are_capped_at_forty(self):
-        harness = self.BUNDLE + """
+        harness = (
+            self.BUNDLE
+            + """
 var index = {"Cork": []};
 for (var i = 0; i < 60; i++) index.Cork.push("Place " + String(i).padStart(2, "0"));
 console.log(JSON.stringify(searchHits("place", ["Cork"], index).length));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(json.loads(run.stdout), 40)
@@ -719,28 +809,31 @@ class TestFreshness(unittest.TestCase):
     STALE = '<span class="stale">Updated %s - ' + NOTE + "</span>"
     # (minutes before "now", staleHours, expected)
     CASES = [
-        (-20, 16, "Updated just now"),          # a reader's clock running fast
+        (-20, 16, "Updated just now"),  # a reader's clock running fast
         (0, 16, "Updated just now"),
         (1, 16, "Updated just now"),
         (2, 16, "Updated 2 minutes ago"),
         (59, 16, "Updated 59 minutes ago"),
         (60, 16, "Updated 1 hour ago"),
-        (719, 16, "Updated 12 hours ago"),      # 11h59m rounds up, never down
-        (959, 16, "Updated 16 hours ago"),      # the age rounds to 16h ...
+        (719, 16, "Updated 12 hours ago"),  # 11h59m rounds up, never down
+        (959, 16, "Updated 16 hours ago"),  # the age rounds to 16h ...
         (960, 16, STALE % "16 hours ago"),  # ... but only 16h exactly is overdue
-        (1439, 24, "Updated 24 hours ago"),     # one unit all the way up
+        (1439, 24, "Updated 24 hours ago"),  # one unit all the way up
         (1440, 24, STALE % "1 day ago"),
         (4320, 24, STALE % "3 days ago"),
     ]
 
     def ages(self, source):
         cases = json.dumps([[m, h] for m, h, _ in self.CASES])
-        harness = source + f"""
+        harness = (
+            source
+            + f"""
 Date.now = function () {{ return Date.parse("2026-08-26T12:00:00Z"); }};
 console.log(JSON.stringify({cases}.map(function (c) {{
   return freshness(new Date(Date.now() - c[0] * 60000).toISOString(), c[1]);
 }})));
 """
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
@@ -754,7 +847,6 @@ console.log(JSON.stringify({cases}.map(function (c) {{
         """A page can inline this file alone, so it has to carry every name it
         reaches for. Run over the bundle, a miss would be invisible."""
         self.assertEqual(self.ages(self.FRESH_BUNDLE), [want for _, _, want in self.CASES])
-
 
 
 class TestStripComments(unittest.TestCase):
@@ -783,8 +875,9 @@ class TestStripComments(unittest.TestCase):
             self.assertEqual(statusui.strip_js(src), src)
 
     def test_a_slash_after_a_value_divides(self):
-        self.assertEqual(statusui.strip_js("x = a / b; // c\ny = (a) / 2 /* d */;"),
-                         "x = a / b;\ny = (a) / 2 ;")
+        self.assertEqual(
+            statusui.strip_js("x = a / b; // c\ny = (a) / 2 /* d */;"), "x = a / b;\ny = (a) / 2 ;"
+        )
 
     def test_the_space_a_comment_sat_in_is_kept(self):
         self.assertEqual(statusui.strip_js("a + /* c */ +b"), "a + +b")
@@ -816,12 +909,15 @@ class TestStripComments(unittest.TestCase):
             '<script type="application/ld+json">{"a": "/* left */"}</script>'
             "<script type='module'>// c\nf()</script><script>g() // c\n</script>"
         )
-        self.assertEqual(statusui.strip_comments(page), (
-            "<!--SITE-MARKER--><style>a{}</style>"
-            "<script src='x.js'>/* left */</script>"
-            '<script type="application/ld+json">{"a": "/* left */"}</script>'
-            "<script type='module'>f()</script><script>g()\n</script>"
-        ))
+        self.assertEqual(
+            statusui.strip_comments(page),
+            (
+                "<!--SITE-MARKER--><style>a{}</style>"
+                "<script src='x.js'>/* left */</script>"
+                '<script type="application/ld+json">{"a": "/* left */"}</script>'
+                "<script type='module'>f()</script><script>g()\n</script>"
+            ),
+        )
 
     def test_stripping_twice_changes_nothing(self):
         once = statusui.strip_js(JS)
@@ -838,13 +934,18 @@ class TestStripComments(unittest.TestCase):
 @needs_node
 class TestPending(unittest.TestCase):
     def run_js(self, body):
-        harness = JS + """
+        harness = (
+            JS
+            + """
 var timers = [], cls = {};
 function setTimeout(f) { timers.push(f); return timers.length; }
 function clearTimeout(i) { if (i) timers[i - 1] = null; }
 var document = {documentElement: {classList: {
   toggle: function (c, on) { cls[c] = on; }, remove: function (c) { cls[c] = false; }}}};
-""" + body + "\nconsole.log(JSON.stringify(cls.wait));"
+"""
+            + body
+            + "\nconsole.log(JSON.stringify(cls.wait));"
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
@@ -854,7 +955,8 @@ var document = {documentElement: {classList: {
 
     def test_a_release_cancels_the_give_up(self):
         held = self.run_js(
-            "pending(true); pending(false); pending(true); timers[0] && timers[0]();")
+            "pending(true); pending(false); pending(true); timers[0] && timers[0]();"
+        )
         self.assertTrue(held)
 
 
@@ -863,7 +965,9 @@ class TestLoadShard(unittest.TestCase):
     BUNDLE = JS
 
     def run_js(self, body):
-        harness = self.BUNDLE + """
+        harness = (
+            self.BUNDLE
+            + """
 var timers = [], scripts = [], calls = [], state = {}, data = null;
 function setTimeout(f) { timers.push(f); return timers.length; }
 function clearTimeout(i) { if (i) timers[i - 1] = null; }
@@ -873,7 +977,10 @@ function load() {
   loadShard(state, "k", "k.js", function () { return !!data; },
             function () { calls.push(state.k); });
 }
-""" + body + "\nconsole.log(JSON.stringify({state: state.k, calls: calls, n: scripts.length}));"
+"""
+            + body
+            + "\nconsole.log(JSON.stringify({state: state.k, calls: calls, n: scripts.length}));"
+        )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)

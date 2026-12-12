@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"tool_input\",{}).get(\"file_path\",\"\"))'); cd \"$CLAUDE_PROJECT_DIR\" || exit 0; case \"$f\" in *.py) uv run -q ruff format \"$f\" ;; esac; case \"$f\" in *.py|*.js) uv run -q python scripts/style_check.py \"$f\"; [ $? -ne 1 ] || exit 2 ;; esac; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

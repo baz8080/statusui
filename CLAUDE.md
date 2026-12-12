@@ -63,6 +63,12 @@ One line where one will do; if the reasoning needs a paragraph it belongs in the
 or the PR, not above the line. No docstring or JSDoc block on a test whose name already says
 what it asserts. This covers CI YAML and CSS as much as Python and JS.
 
+**Names say what a thing is.** No one-letter names outside a one-line callback, a comprehension
+or an `i`/`j` counter. `scripts/style_check.py` refuses them on the lines a branch adds or
+changes, in CI and from the edit hook, so touching a line means naming it properly. Public
+names (the JS globals, CSS classes, `statusui.*` and its keyword arguments) are the sites'
+API: renaming one is a change in all four sites, never a cleanup here.
+
 ## Punctuation
 
 **No em dashes.** Not in the CSS or JS comments, the demo, `README.md`, commit messages, PR

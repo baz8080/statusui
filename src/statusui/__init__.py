@@ -46,8 +46,18 @@ WAIT_HEAD = (
 )
 
 MONTH_NAMES = (
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 )
 
 # Monday-first, to index date.weekday() directly; ui.js's D3 is Sunday-first
@@ -122,7 +132,8 @@ def assemble(template, markers=None):
     return strip_comments(page)
 
 
-_JS_TOKEN = re.compile(r"""
+_JS_TOKEN = re.compile(
+    r"""
   (?P<ws>[ \t\r\n]+)
 | (?P<line>//[^\n]*)
 | (?P<block>/\*.*?\*/)
@@ -133,22 +144,40 @@ _JS_TOKEN = re.compile(r"""
 | (?P<open>\{)
 | (?P<close>\})
 | (?P<punct>.)
-""", re.X | re.S)
+""",
+    re.X | re.S,
+)
 _TEMPLATE_TEXT = re.compile(r"(?:[^`\\$]|\\.|\$(?!\{))*", re.S)
 _REGEX = re.compile(r"/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[A-Za-z]*")
 # A / after one of these opens a regex literal; after anything else it divides,
 # except after the ) of `if (...)` and its kin, which is tracked separately.
 _PAREN_STATEMENTS = {"if", "while", "for", "with"}
 _BEFORE_REGEX = {
-    "return", "typeof", "instanceof", "in", "of", "new", "delete", "void", "throw",
-    "case", "do", "else", "yield", "await", *"(,=:[!&|?{};+-*%<>~^",
+    "return",
+    "typeof",
+    "instanceof",
+    "in",
+    "of",
+    "new",
+    "delete",
+    "void",
+    "throw",
+    "case",
+    "do",
+    "else",
+    "yield",
+    "await",
+    *"(,=:[!&|?{};+-*%<>~^",
 }
-_CSS_TOKEN = re.compile(r"""
+_CSS_TOKEN = re.compile(
+    r"""
   (?P<ws>[ \t\r\n]+)
 | (?P<block>/\*.*?\*/)
 | (?P<str>'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")
 | (?P<other>[^\s'"/]+|/)
-""", re.X | re.S)
+""",
+    re.X | re.S,
+)
 _REST_OF_LINE = re.compile(r"[ \t]*(?:\r?\n|$)")
 _BLOCK = re.compile(r"(<(style|script)\b([^>]*)>)(.*?)(</\2>)", re.S | re.I)
 
@@ -174,7 +203,7 @@ def _drop_comment(out, src, start, end, css=False):
         return rest.end()
     if "\n" in src[start:end]:
         out.append("\n")
-    elif out and not rest and src[end:end + 1] not in (" ", "\t"):
+    elif out and not rest and src[end : end + 1] not in (" ", "\t"):
         # JS reads a comment as a space (`a + /**/ +b` is not `a ++b`). CSS reads it as
         # nothing yet still ends a token (`.x/**/.y` is `.x.y`, `1px/**/-2px` is two),
         # which only an empty comment keeps
@@ -201,10 +230,10 @@ def strip_js(src):
                 out.append("`")
                 pos, before, prev = pos + 1, prev, "`"
             continue
-        m = _JS_TOKEN.match(src, pos)
-        kind, text = m.lastgroup, m.group()
+        token = _JS_TOKEN.match(src, pos)
+        kind, text = token.lastgroup, token.group()
         if kind in ("line", "block"):
-            pos = _drop_comment(out, src, pos, m.end())
+            pos = _drop_comment(out, src, pos, token.end())
             continue
         if kind == "slash" and (prev is None or prev in _BEFORE_REGEX):
             regex = _REGEX.match(src, pos)
@@ -213,13 +242,14 @@ def strip_js(src):
                 pos, before, prev = regex.end(), prev, "/re/"
                 continue
         out.append(text)
-        pos = m.end()
+        pos = token.end()
         if kind == "ws":
             continue
         if text == "(":
             # not `arr.with(`, which is a call; `for await (` is a loop
-            parens.append(prev in _PAREN_STATEMENTS and before != "."
-                          or (prev, before) == ("await", "for"))
+            parens.append(
+                prev in _PAREN_STATEMENTS and before != "." or (prev, before) == ("await", "for")
+            )
         elif text == ")" and parens and parens.pop():
             before, prev = prev, "("  # `if (x) /re/` is a statement then a regex
             continue
@@ -239,12 +269,12 @@ def strip_js(src):
 def strip_css(src):
     out, pos = [], 0
     while pos < len(src):
-        m = _CSS_TOKEN.match(src, pos)
-        if m.lastgroup == "block":
-            pos = _drop_comment(out, src, pos, m.end(), css=True)
+        token = _CSS_TOKEN.match(src, pos)
+        if token.lastgroup == "block":
+            pos = _drop_comment(out, src, pos, token.end(), css=True)
             continue
-        out.append(m.group())
-        pos = m.end()
+        out.append(token.group())
+        pos = token.end()
     return "".join(out)
 
 
@@ -255,13 +285,15 @@ def _strip_block(tag, body):
 
 def strip_comments(page):
     """Strip the comments from every inline <style> and classic <script> in `page`."""
-    def one(m):
-        tag, attrs = m.group(2).lower(), m.group(3)
+
+    def one(block):
+        tag, attrs = block.group(2).lower(), block.group(3)
         typed = re.search(r"\btype\s*=\s*['\"]?([\w/+.-]+)", attrs)
         data = tag == "script" and typed and typed.group(1) not in ("module", "text/javascript")
         if re.search(r"\bsrc\s*=", attrs) or data:
-            return m.group()
-        return m.group(1) + _strip_block(tag, m.group(4)) + m.group(5)
+            return block.group()
+        return block.group(1) + _strip_block(tag, block.group(4)) + block.group(5)
+
     return _BLOCK.sub(one, page)
 
 
@@ -294,8 +326,8 @@ def when(ts, year=False):
 
 def fmt_day(iso):
     """'2026-08-01' -> 'Sat 1 Aug': a date the way a reader says one; mirrors ui.js fmtDay."""
-    d = date.fromisoformat(iso[:10])
-    return f"{DAY_NAMES[d.weekday()]} {d.day} {MONTH_NAMES[d.month - 1][:3]}"
+    day = date.fromisoformat(iso[:10])
+    return f"{DAY_NAMES[day.weekday()]} {day.day} {MONTH_NAMES[day.month - 1][:3]}"
 
 
 def fmt_date(iso, today):
@@ -333,10 +365,10 @@ def hours(h, days_fmt=None):
         return f"{half_up(h * 60)} min"
     if h < 48:
         return f"{tenth(h)} h" if h < 10 else f"{half_up(h)} h"
-    n = half_up(h / 24)
+    whole_days = half_up(h / 24)
     if days_fmt:
-        return days_fmt(n)
-    return "1 day" if n == 1 else f"{n} days"
+        return days_fmt(whole_days)
+    return "1 day" if whole_days == 1 else f"{whole_days} days"
 
 
 def day_cells(cells, ym, partial, labels, qualify=lambda ch: True):
