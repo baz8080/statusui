@@ -1,2 +1,4 @@
 # ruff format, layout only
 8255c479be454edcb0f82be64ced9270bab953fd
+# ruff format at the shared line length of 120
+0e3ca3443be8a03fb77db40d46276057af70eee1
