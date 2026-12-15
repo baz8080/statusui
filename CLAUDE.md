@@ -51,12 +51,10 @@ To test an **unpushed** change against a site, run its build with the local chec
 ## Writing and names
 
 The house pages under `.house/style/` hold the rules for comments, names and punctuation; this
-repo's additions to them are in `docs/code-style.md`. Two more:
+repo's additions to them are in `docs/code-style.md`.
 
-- Never hard-wrap prose in commit messages or PR descriptions: each paragraph is one line, and
-  the renderer does the wrapping. Line breaks only between paragraphs or list items.
-- Public names (the JS globals, CSS classes, `statusui.*` and its keyword arguments) are the
-  sites' API: renaming one is a change in all four sites, never a cleanup here.
+Public names (the JS globals, CSS classes, `statusui.*` and its keyword arguments) are the sites'
+API: renaming one is a change in all four sites, never a cleanup here.
 
 ## What goes here and what does not
 
