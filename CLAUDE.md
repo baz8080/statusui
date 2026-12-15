@@ -1,5 +1,9 @@
 # statusui
 
+<!-- house-style:begin - managed by baz8080/baz8080-house-style; change it there, not here -->
+@.house/CLAUDE.md
+<!-- house-style:end -->
+
 The design layer shared by three status sites, uisce, esb and lifts, and by rail-delays,
 checked out beside this repo at `../uisce`, `../esb`, `../lifts`, `../rail-delays`. Each site
 installs this repo as a **uv git dependency pinned in its `uv.lock`**, and inlines `base.css`
