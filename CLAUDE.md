@@ -1,5 +1,9 @@
 # statusui
 
+<!-- house-style:begin - managed by baz8080/baz8080-house-style; change it there, not here -->
+@.house/CLAUDE.md
+<!-- house-style:end -->
+
 The design layer shared by three status sites, uisce, esb and lifts, and by rail-delays,
 checked out beside this repo at `../uisce`, `../esb`, `../lifts`, `../rail-delays`. Each site
 installs this repo as a **uv git dependency pinned in its `uv.lock`**, and inlines `base.css`
@@ -44,40 +48,15 @@ To test an **unpushed** change against a site, run its build with the local chec
   before the markers are filled, so `<!--UI-WAIT-->` written in `ui.js` would land a
   `</script>` in the middle of it.
 
-## Writing conventions
+## Writing and names
 
-Never hard-wrap prose in commit messages or PR descriptions: each paragraph is one line, and
-the renderer does the wrapping. Line breaks only between paragraphs or list items.
+The house pages under `.house/style/` hold the rules for comments, names and punctuation; this
+repo's additions to them are in `docs/code-style.md`. Two more:
 
-**Comment sparingly.** Say **why**, not what - never a paraphrase of the line below, a heading
-for an obviously-named block, or an explanation of a standard flag. Do not restate a design
-decision at each site that follows it: state it once, in `README.md`, this file or the PR, and
-let the code stand.
-
-A comment earns its place only when it records something the reader cannot see: a consumer's
-constraint, the ES5 or 3.11 floor biting a line that would otherwise read as clumsy, a
-measurement, or a trap that would otherwise be refactored away - the `!important` on
-`[hidden]` is the kind of line that has to say why it is there.
-
-One line where one will do; if the reasoning needs a paragraph it belongs in the commit message
-or the PR, not above the line. No docstring or JSDoc block on a test whose name already says
-what it asserts. This covers CI YAML and CSS as much as Python and JS.
-
-**Names say what a thing is.** No one-letter names outside a one-line callback, a comprehension
-or an `i`/`j` counter. `scripts/style_check.py` refuses them on the lines a branch adds or
-changes, in CI and from the edit hook, so touching a line means naming it properly. Public
-names (the JS globals, CSS classes, `statusui.*` and its keyword arguments) are the sites'
-API: renaming one is a change in all four sites, never a cleanup here.
-
-## Punctuation
-
-**No em dashes.** Not in the CSS or JS comments, the demo, `README.md`, commit messages, PR
-bodies, issue bodies or the replies in a session. The house dash is a spaced hyphen - like this
-one. Where a sentence reads better without one, write it out: "which is", "because", a colon, or
-two sentences. En dashes go the same way outside a numeric range.
-
-This binds new prose. It is not a licence for a bulk rewrite: as of 2026-08-29 this repo carries
-29 em dashes and 2 en dashes across 6 files. Fix them on lines you are already editing.
+- Never hard-wrap prose in commit messages or PR descriptions: each paragraph is one line, and
+  the renderer does the wrapping. Line breaks only between paragraphs or list items.
+- Public names (the JS globals, CSS classes, `statusui.*` and its keyword arguments) are the
+  sites' API: renaming one is a change in all four sites, never a cleanup here.
 
 ## What goes here and what does not
 
