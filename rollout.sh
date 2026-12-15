@@ -56,13 +56,16 @@ for repo in uisce esb lifts rail-delays; do
   git -C "$dir" checkout -q -B bump-statusui main
   git -C "$dir" add uv.lock
   git -C "$dir" commit -q -m "Bump statusui to $rev" -m "$body"
+  # the sites' house-style CI fails a ready PR without a review summary or this exact first line
+  pr_body="<!-- house-style: automated PR, files reviewed elsewhere -->
+$body"
   # the branch is this script's, rebuilt from main on every run
   if [ -n "$n" ]; then
     git -C "$dir" push -q --force-with-lease="bump-statusui:$open" -u origin bump-statusui
-    (cd "$dir" && gh pr edit "$n" --title "Bump statusui to $rev" --body "$body")
+    (cd "$dir" && gh pr edit "$n" --title "Bump statusui to $rev" --body "$pr_body")
   else
     git -C "$dir" push -q --force -u origin bump-statusui
-    (cd "$dir" && gh pr create --title "Bump statusui to $rev" --body "$body")
+    (cd "$dir" && gh pr create --title "Bump statusui to $rev" --body "$pr_body")
   fi
   git -C "$dir" checkout -q main
 done
