@@ -23,9 +23,7 @@ JS = statusui.ui_js()
 CAPTION = statusui.caption_js()
 FRESH = statusui.freshness_js()
 
-needs_node = unittest.skipUnless(
-    shutil.which("node") or os.environ.get("CI") == "true", "node not available"
-)
+needs_node = unittest.skipUnless(shutil.which("node") or os.environ.get("CI") == "true", "node not available")
 
 
 # Every global the bundle defines. A consumer's test checks its own script
@@ -143,9 +141,7 @@ class TestCss(unittest.TestCase):
         for tokens in scheme_tokens():
             for txt in ("--good-text", "--warning-text", "--serious-text", "--critical-text"):
                 for bg in ("--page", "--surface"):
-                    self.assertGreaterEqual(
-                        contrast(tokens[txt], tokens[bg]), 4.5, f"{txt} on {bg}"
-                    )
+                    self.assertGreaterEqual(contrast(tokens[txt], tokens[bg]), 4.5, f"{txt} on {bg}")
 
     def test_fills_carry_the_lettering_set_on_them(self):
         # What .gradechip, .g-* and the banner actually pair. Every chip is a
@@ -160,9 +156,7 @@ class TestCss(unittest.TestCase):
                 ("#1a1a19", "--warning"),
                 ("--ink-2", "--cell-empty"),
             ):
-                self.assertGreaterEqual(
-                    contrast(tokens.get(fg, fg), tokens[fill]), 4.5, f"{fg} on {fill}"
-                )
+                self.assertGreaterEqual(contrast(tokens.get(fg, fg), tokens[fill]), 4.5, f"{fg} on {fill}")
 
     def test_the_scale_runs_a_to_f_inclusive(self):
         # A site emits `gradechip g-<letter>` from its own band table, so a
@@ -370,9 +364,7 @@ class TestPython(unittest.TestCase):
             (site / "pages").mkdir()
             (site / "pages" / "a.html").write_bytes(b"p" * 100)
             (site / "notes.txt").write_bytes(b"n" * 300)
-            total, text = statusui.size_report(
-                site, 4096, "pages", "pages", extra=[("notes.txt", "on demand")]
-            )
+            total, text = statusui.size_report(site, 4096, "pages", "pages", extra=[("notes.txt", "on demand")])
         self.assertEqual(total, 3072)
         self.assertIn("(budget 4.0 KB)", text)
         self.assertIn("largest big.js", text)
@@ -518,9 +510,7 @@ console.log(JSON.stringify({{
 
     def test_hours(self):
         self.assertEqual(self.js["hours"], [statusui.hours(h) for h in self.HOURS])
-        self.assertEqual(
-            self.js["hoursAsDays"], [statusui.hours(h, statusui.days) for h in self.HOURS]
-        )
+        self.assertEqual(self.js["hoursAsDays"], [statusui.hours(h, statusui.days) for h in self.HOURS])
 
     def test_days(self):
         self.assertEqual(self.js["days"], [statusui.days(n) for n in self.DAYS])
@@ -532,9 +522,7 @@ console.log(JSON.stringify({{
 
     def test_fmt_day(self):
         self.assertEqual(self.js["fmtDay"], [statusui.fmt_day(t) for t in self.WHEN])
-        self.assertEqual(
-            self.js["fmtDate"], [statusui.fmt_date(t, "2026-08-25") for t in self.WHEN]
-        )
+        self.assertEqual(self.js["fmtDate"], [statusui.fmt_date(t, "2026-08-25") for t in self.WHEN])
 
     def test_month_label(self):
         self.assertEqual(self.js["months"], [statusui.month_label(t[:7]) for t in self.WHEN])
@@ -576,9 +564,7 @@ console.log(JSON.stringify(searchHits({json.dumps(query)},
         return json.loads(run.stdout)
 
     def test_a_county_prefix_outranks_the_towns_inside_it(self):
-        self.assertEqual(
-            self.hits("co"), [["Cork", "Cork"], ["Cobh", "Cork"], ["Ballincollig", "Cork"]]
-        )
+        self.assertEqual(self.hits("co"), [["Cork", "Cork"], ["Cobh", "Cork"], ["Ballincollig", "Cork"]])
 
     def test_earlier_matches_rank_higher_and_ties_go_alphabetical(self):
         self.assertEqual(self.hits("ba"), [["Balbriggan", "Dublin"], ["Ballincollig", "Cork"]])
@@ -611,9 +597,7 @@ console.log(JSON.stringify(searchHits("na", ["Kildare"],
         )
         run = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(
-            json.loads(run.stdout), [["Naas", "Kildare", "naas"], ["Nass Road", "Kildare"]]
-        )
+        self.assertEqual(json.loads(run.stdout), [["Naas", "Kildare", "naas"], ["Nass Road", "Kildare"]])
 
     def test_a_targeted_name_that_is_also_a_county_keeps_its_own_row(self):
         # fourteen Irish towns share their county's name and have a page of
@@ -875,9 +859,7 @@ class TestStripComments(unittest.TestCase):
             self.assertEqual(statusui.strip_js(src), src)
 
     def test_a_slash_after_a_value_divides(self):
-        self.assertEqual(
-            statusui.strip_js("x = a / b; // c\ny = (a) / 2 /* d */;"), "x = a / b;\ny = (a) / 2 ;"
-        )
+        self.assertEqual(statusui.strip_js("x = a / b; // c\ny = (a) / 2 /* d */;"), "x = a / b;\ny = (a) / 2 ;")
 
     def test_the_space_a_comment_sat_in_is_kept(self):
         self.assertEqual(statusui.strip_js("a + /* c */ +b"), "a + +b")
@@ -954,9 +936,7 @@ var document = {documentElement: {classList: {
         self.assertFalse(self.run_js("pending(true); timers[0]();"))
 
     def test_a_release_cancels_the_give_up(self):
-        held = self.run_js(
-            "pending(true); pending(false); pending(true); timers[0] && timers[0]();"
-        )
+        held = self.run_js("pending(true); pending(false); pending(true); timers[0] && timers[0]();")
         self.assertTrue(held)
 
 

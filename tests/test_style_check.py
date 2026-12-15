@@ -18,10 +18,7 @@ def names(findings):
 
 class TestPython(unittest.TestCase):
     def test_flags_assignments_parameters_and_exception_names(self):
-        source = (
-            "def f(a, items):\n    x = 1\n    try:\n"
-            "        pass\n    except E as e:\n        pass\n"
-        )
+        source = "def f(a, items):\n    x = 1\n    try:\n        pass\n    except E as e:\n        pass\n"
         self.assertEqual(names(style_check.python_findings(source)), ["a", "e", "x"])
 
     def test_allows_counters_comprehensions_and_lambdas(self):

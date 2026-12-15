@@ -247,9 +247,7 @@ def strip_js(src):
             continue
         if text == "(":
             # not `arr.with(`, which is a call; `for await (` is a loop
-            parens.append(
-                prev in _PAREN_STATEMENTS and before != "." or (prev, before) == ("await", "for")
-            )
+            parens.append(prev in _PAREN_STATEMENTS and before != "." or (prev, before) == ("await", "for"))
         elif text == ")" and parens and parens.pop():
             before, prev = prev, "("  # `if (x) /re/` is a statement then a regex
             continue
@@ -388,10 +386,7 @@ def day_cells(cells, ym, partial, labels, qualify=lambda ch: True):
 
 
 def sitemap(base_url, paths, lastmod):
-    urls = "".join(
-        f"<url><loc>{html.escape(f'{base_url}/{p}')}</loc><lastmod>{lastmod}</lastmod></url>"
-        for p in paths
-    )
+    urls = "".join(f"<url><loc>{html.escape(f'{base_url}/{p}')}</loc><lastmod>{lastmod}</lastmod></url>" for p in paths)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -422,16 +417,10 @@ def size_report(site_dir, budget, pages_dir, pages_label, extra=()):
     shards = sorted((site_dir / "h").glob("*.js"), key=lambda p: -p.stat().st_size)
     pages = list((site_dir / pages_dir).glob("*.html"))
     lines = [f"  {p:<16}{size / 1024:8.1f} KB" for p, size in initial.items()]
-    lines.append(
-        f"  {'initial load':<16}{sum(initial.values()) / 1024:8.1f} KB"
-        f"   (budget {budget / 1024:.1f} KB)"
-    )
+    lines.append(f"  {'initial load':<16}{sum(initial.values()) / 1024:8.1f} KB   (budget {budget / 1024:.1f} KB)")
     for name, note in extra:
         lines.append(f"  {name:<16}{(site_dir / name).stat().st_size / 1024:8.1f} KB   ({note})")
-    lines.append(
-        f"  {pages_label:<16}{sum(p.stat().st_size for p in pages) / 1024:8.1f} KB"
-        f"   ({len(pages)} files)"
-    )
+    lines.append(f"  {pages_label:<16}{sum(p.stat().st_size for p in pages) / 1024:8.1f} KB   ({len(pages)} files)")
     if shards:
         lines.append(
             f"  {'shards':<16}{sum(p.stat().st_size for p in shards) / 1024:8.1f} KB"

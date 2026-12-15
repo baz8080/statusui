@@ -47,10 +47,7 @@ def default_base():
 
 
 def _exists(ref):
-    return (
-        subprocess.run(["git", "rev-parse", "--verify", "-q", ref], capture_output=True).returncode
-        == 0
-    )
+    return subprocess.run(["git", "rev-parse", "--verify", "-q", ref], capture_output=True).returncode == 0
 
 
 def changed_lines(base, files=()):
@@ -80,10 +77,7 @@ def python_findings(source):
     found = []
     tree = ast.parse(source)
     in_comprehension = {
-        id(node)
-        for comp in ast.walk(tree)
-        if isinstance(comp, ast.comprehension)
-        for node in ast.walk(comp.target)
+        id(node) for comp in ast.walk(tree) if isinstance(comp, ast.comprehension) for node in ast.walk(comp.target)
     }
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
@@ -98,9 +92,7 @@ def python_findings(source):
             found.append((node.lineno, f"one-letter exception name `{node.name}`"))
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type == tokenize.COMMENT and _PERSON_DATE.search(token.string):
-            found.append(
-                (token.start[0], "comment names a person and a date; that belongs in the commit")
-            )
+            found.append((token.start[0], "comment names a person and a date; that belongs in the commit"))
     return found
 
 
@@ -139,9 +131,7 @@ def check(changed):
         with open(path, encoding="utf-8") as handle:
             source = handle.read()
         findings = python_findings(source) if path.endswith(".py") else js_findings(source)
-        report += [
-            f"{path}:{line}: {message}" for line, message in sorted(set(findings)) if line in lines
-        ]
+        report += [f"{path}:{line}: {message}" for line, message in sorted(set(findings)) if line in lines]
     return report
 
 
