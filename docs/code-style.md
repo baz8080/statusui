@@ -4,29 +4,25 @@ Adds to `.house/style/`. Everything there applies.
 
 ## Owner's rules
 
-- **Owner's rule, javascript "Rules particular to JavaScript" (`const` by default, `let` when the
-  value changes, never `var`):** `src/statusui/ui.js`, `caption.js` and `freshness.js` are written
-  in ES5 syntax: `var` and `function`, no arrows, no template literals, no `const` or `let`. The
-  redeclaration guard in `tests/test_ui.py` sees only `var` and `function` names, and every global
-  the bundle declares must be one it can see. The details are in CLAUDE.md, under Constraints.
-- **Owner's rule, general "Changing existing code" (fix the lines a change touches that break
-  general 1):** a public name keeps its name even on a touched line. The JS globals, CSS classes,
-  `statusui.*` and its keyword arguments are the sites' API (CLAUDE.md, Writing and names), so
-  renaming one is its own change, made in all four sites.
+- **Owner's rule, javascript "`const` by default, `let` when the value changes, never `var`":**
+  `src/statusui/ui.js`, `caption.js` and `freshness.js` stay ES5 (`var`, `function`, no arrows or
+  template literals). The reason is in CLAUDE.md, under Constraints.
+- **Owner's rule, general "Changing existing code":** a public name keeps its name even on a
+  touched line that breaks general 1. CLAUDE.md, under Writing and names, says which names are
+  public and why.
 
 ## Shared helpers
 
 - Escaping: `esc` in `ui.js` for script, `html.escape` in Python.
-- Colours and grid columns: the custom properties on `:root` in `base.css` (`--ink`, `--muted`,
-  `--good` to `--severe`, `--row-cols`, `--stats-cols` and the rest), with their dark values
-  below them. A site that needs a different value overrides the property, it does not add a rule.
-- The README's "What is shared and what is not" is the full inventory of what the package offers.
+- Colours: the custom properties on `:root` in `base.css` (`--ink`, `--muted`, `--good` to
+  `--severe` and the rest), with their dark values below them. `--row-cols` and `--stats-cols`
+  there are defaults each site sets for itself.
+- The README's "What is shared and what is not" is the full inventory.
 
 ## Comments here
 
-The comments that earn their place in this repo are usually a consumer's constraint, the ES5 or
-3.11 floor biting a line that would otherwise read as clumsy, or a trap like the `!important` on
-`[hidden]` in `base.css`.
+The ES5 and 3.11 floors are the usual reason a line here needs a comment: they make some lines
+read as clumsy, and the comment stops a tidy-up that would break a consumer.
 
 ## What the style check misses
 
