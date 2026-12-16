@@ -6,10 +6,17 @@ on:
     branches: [main]
     paths-ignore:
       - "**.md"
+      - "docs/**"
+      - "notes/**"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "**.md"
+      - "docs/**"
+      - "notes/**"
+
+permissions:
+  contents: read
 
 # A newer push to the same PR/branch supersedes the run in flight (never cancel main).
 concurrency:
@@ -20,7 +27,7 @@ jobs:
   ci:
     # Draft PRs skip CI until marked ready for review.
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -41,7 +48,7 @@ jobs:
           prune-cache: true
 
       - name: Install dev tooling
-        run: uv sync --group dev
+        run: uv sync --locked --group dev
 
       - name: Lint
         run: uv run ruff check
