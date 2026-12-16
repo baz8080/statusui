@@ -33,7 +33,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           # recommended for GitHub-hosted runners: keep source-built wheels,
@@ -52,7 +52,7 @@ jobs:
       - name: Style of changed lines
         run: uv run python scripts/style_check.py --base HEAD^1
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
