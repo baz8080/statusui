@@ -6,21 +6,29 @@ on:
     branches: [main]
     paths-ignore:
       - "**.md"
+      - "docs/**"
+      - "notes/**"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "**.md"
+      - "docs/**"
+      - "notes/**"
 
-# A newer push to the same PR/branch supersedes the run in flight (never cancel main).
+permissions:
+  contents: read
+
+# A newer push to the same PR/branch supersedes the run in flight (never cancel main). The draft
+# state is in the group so a run skipped as a draft can't cancel the real one when the PR goes ready.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ci:
     # Draft PRs skip CI until marked ready for review.
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     strategy:
       fail-fast: false
@@ -41,7 +49,7 @@ jobs:
           prune-cache: true
 
       - name: Install dev tooling
-        run: uv sync --group dev
+        run: uv sync --locked --group dev
 
       - name: Lint
         run: uv run ruff check
