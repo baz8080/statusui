@@ -18,9 +18,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same PR/branch supersedes the run in flight (never cancel main).
+# A newer push to the same PR/branch supersedes the run in flight (never cancel main). The draft
+# state is in the group so a run skipped as a draft can't cancel the real one when the PR goes ready.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
