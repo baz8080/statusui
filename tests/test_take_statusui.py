@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TAKE = Path(__file__).parents[1] / "scripts/take-statusui.sh"
+TAKE = "scripts/take-statusui.sh"
+REAL_TAKE = Path(__file__).parents[1] / TAKE
 
 PACKAGE = """[project]
 name = "statusui"
@@ -61,8 +62,9 @@ class TakeStatusui(unittest.TestCase):
 
         self.statusui = root / "statusui"
         run(root, "git", "init", "-q", "-b", "main", str(self.statusui))
-        run(self.statusui, "git", "config", "uploadpack.allowFilter", "true")
         commit(self.statusui, "pyproject.toml", PACKAGE)
+        commit(self.statusui, TAKE, REAL_TAKE.read_text())
+        (self.statusui / TAKE).chmod(0o755)
         self.old = commit(self.statusui, "src/base.css", "a {}\n")
 
         self.author = root / "author"
@@ -74,18 +76,24 @@ class TakeStatusui(unittest.TestCase):
         self.origin = root / "origin.git"
         run(root, "git", "clone", "-q", "--bare", str(self.author), str(self.origin))
         run(self.author, "git", "remote", "add", "origin", self.origin.as_uri())
-        self.checkout = self.clone("checkout")
+        self.checkout = root / "checkout"
+        self.check_out_site()
 
-    def clone(self, name):
-        folder = self.origin.parent / name
-        run(self.origin.parent, "git", "clone", "-q", "--depth=1", self.origin.as_uri(), str(folder))
-        return folder
+        self.builds = root / "builds"
+        commands = root / "bin"
+        commands.mkdir()
+        (commands / "gh").write_text(f'#!/bin/sh\necho "$@" >> {self.builds}\n')
+        (commands / "gh").chmod(0o755)
+        self.env = {**ENV, "PATH": f"{commands}:{ENV['PATH']}"}
 
-    def take(self, check="true", checkout=None):
+    def check_out_site(self):
+        run(self.origin.parent, "git", "clone", "-q", "--depth=1", self.origin.as_uri(), str(self.checkout))
+
+    def take(self, check="true"):
         return subprocess.run(
-            [str(TAKE), check],
-            cwd=checkout or self.checkout,
-            env=ENV,
+            [str(self.statusui / TAKE), check],
+            cwd=self.checkout,
+            env=self.env,
             capture_output=True,
             text=True,
         )
@@ -93,12 +101,12 @@ class TakeStatusui(unittest.TestCase):
     def published_lock(self):
         return run(self.origin, "git", "show", "main:uv.lock")
 
-    def test_a_changed_layer_moves_the_pin_on_main_and_in_the_checkout(self):
+    def test_a_changed_layer_moves_the_pin_on_main_and_starts_a_build(self):
         new = commit(self.statusui, "src/base.css", "a { color: red }\n")
         result = self.take()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(new, self.published_lock())
-        self.assertIn(new, (self.checkout / "uv.lock").read_text())
+        self.assertEqual(self.builds.read_text(), "workflow run pages.yml --ref main\n")
         message = run(self.origin, "git", "log", "-1", "--format=%B", "main")
         self.assertIn(f"Bump statusui to {new[:7]}", message)
         self.assertIn("Change src/base.css", message)
@@ -115,30 +123,19 @@ class TakeStatusui(unittest.TestCase):
         result = self.take(f"grep -q {new} uv.lock")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_a_failing_check_leaves_main_and_the_checkout_on_the_old_pin(self):
+    def test_a_failing_check_leaves_main_on_the_old_pin_and_starts_no_build(self):
         commit(self.statusui, "src/base.css", "a { color: red }\n")
         result = self.take("false")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(self.old, self.published_lock())
-        self.assertIn(self.old, (self.checkout / "uv.lock").read_text())
-        self.assertEqual(run(self.checkout, "git", "status", "--porcelain"), "")
+        self.assertFalse(self.builds.exists())
 
-    def test_a_build_queued_before_the_pin_moved_takes_the_moved_pin(self):
-        queued = self.clone("queued")
-        new = commit(self.statusui, "src/base.css", "a { color: red }\n")
-        self.assertEqual(self.take().returncode, 0)
-        moved = run(self.origin, "git", "rev-parse", "main")
-        result = self.take("false", queued)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(new, (queued / "uv.lock").read_text())
-        self.assertEqual(run(self.origin, "git", "rev-parse", "main"), moved)
-
-    def test_a_push_that_loses_a_race_leaves_the_checkout_on_the_old_pin(self):
+    def test_a_push_that_loses_a_race_starts_no_build(self):
         commit(self.statusui, "src/base.css", "a { color: red }\n")
         commit(self.author, "data.txt", "new\n")
         result = self.take(f"git -C {self.author} push -q origin main")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(self.old, (self.checkout / "uv.lock").read_text())
+        self.assertFalse(self.builds.exists())
         self.assertIn(self.old, self.published_lock())
 
     def test_every_line_of_the_check_must_pass(self):
@@ -153,6 +150,8 @@ class TakeStatusui(unittest.TestCase):
         run(self.author, "uv", "lock", "-q")
         commit(self.author, "uv.lock", (self.author / "uv.lock").read_text())
         run(self.author, "git", "push", "-q", "origin", "main")
+        shutil.rmtree(self.checkout)
+        self.check_out_site()
         commit(self.statusui, "src/base.css", "a { color: red }\n")
         result = self.take("false")
         self.assertEqual(result.returncode, 0, result.stderr)

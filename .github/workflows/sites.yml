@@ -1,0 +1,91 @@
+name: Sites
+
+# Tests and builds every site with a PR's statusui. The sites take a merged change
+# without asking, so the pages are looked at here.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/**"
+      - ".github/workflows/sites.yml"
+
+permissions:
+  contents: read
+
+# The draft state is in the group so a run skipped as a draft can't cancel the real one when the
+# PR goes ready.
+concurrency:
+  group: sites-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}
+  cancel-in-progress: true
+
+jobs:
+  sites:
+    # Draft PRs skip this until marked ready for review.
+    if: github.event.pull_request.draft != true
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: uisce
+            prepare: scripts/fetch-db.sh
+            test: pytest -q
+            build: uisce-site --fail-over-budget
+          - site: esb
+            data: esb-data
+            prepare: python -m esb_outages rebuild
+            test: python -m unittest discover -s tests -t .
+            build: python -m esb_site
+          - site: lifts
+            data: lifts-data
+            prepare: python -m lift_status rebuild
+            test: python -m unittest discover -s tests -t .
+            build: python -m lift_site
+          - site: rail-delays
+            data: lifts-data
+            prepare: "true"
+            test: python -m unittest discover -s tests -t .
+            build: python -m delay_site
+    defaults:
+      run:
+        shell: bash
+        working-directory: site
+    env:
+      ESB_DATA_DIR: ${{ github.workspace }}/data
+      LIFT_STATUS_DATA_DIR: ${{ github.workspace }}/data
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: statusui
+
+      - uses: actions/checkout@v7
+        with:
+          repository: baz8080/${{ matrix.site }}
+          path: site
+
+      - uses: actions/checkout@v7
+        if: matrix.data
+        with:
+          repository: baz8080/${{ matrix.data }}
+          path: data
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          prune-cache: true
+
+      - name: Fetch or rebuild the site's data
+        run: uv run --with-editable ../statusui ${{ matrix.prepare }}
+
+      - name: Test the site with this statusui
+        run: uv run --with-editable ../statusui ${{ matrix.test }}
+
+      - name: Build the site with this statusui
+        run: uv run --with-editable ../statusui ${{ matrix.build }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.site }}
+          path: site/out/site
+          retention-days: 7

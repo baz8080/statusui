@@ -17,12 +17,13 @@ only when its pin moves, and each site moves its own the next time it builds.
    CI runs both on every push, with node installed so the mirror tests cannot skip —
    but only looking at the page catches a change that renders wrong rather than throws.
 2. Open a PR here. Once it is ready, CI tests and builds all four sites with the change and
-   keeps the built pages as artifacts. Look at them: nothing asks again before they go live.
-3. Merge. Each site's Build site workflow runs `scripts/take-statusui.sh` first, which moves the
-   pin once the site tests and builds with it. A red Build site run that still deployed means it
-   did not (README, "The sites move their own pins").
-4. A site must work both before and after it takes a change. If a site needs a change of its own
-   too, land the statusui half first as something no site uses yet.
+   keeps the built pages as artifacts. Look at them now. Nobody is asked again before they go
+   live.
+3. Merge. After each deploy, a site's Build site workflow runs `scripts/take-statusui.sh`. It
+   moves the pin if the site's tests and build pass. If they fail, the site stays on its old pin
+   and the run ends red. See the README, "The sites move their own pins".
+4. A site must work both before and after it takes a change. If a site has to change too, merge
+   the statusui part first. No site should be using it yet.
 
 To test an **unpushed** change against a site, run its build with the local checkout overlaid:
 `uv run --with-editable ../statusui <build-cmd>` from that site's directory.

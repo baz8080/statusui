@@ -27,7 +27,7 @@ A consumer's redeclaration test must ask `statusui.js_globals()` for the names i
 may not use, rather than parsing `ui.js`: the bundle is three files now, and a site reading one
 of them would pass a script that shadows a name from the other - and would pass by seeing
 fewer names, so its own suite cannot catch it - which is why it is a step on the checklist
-below rather than something a green site suite can vouch for.
+below. A site's tests passing doesn't prove it.
 
 That guard also splits each template on `<!--UI-JS-->` to find where the site's own script
 begins. Neither narrow marker contains that string, so a template converted to one of them
@@ -64,11 +64,11 @@ to this one, the same sibling convention as the `../esb-data` and `../lifts-data
    `python3 demo/build.py` and look at it.
 2. Open a PR here. Once it is ready, CI runs each site's tests and builds each site with the
    change. The built pages are on the run, under Artifacts: download one and open its
-   `index.html`. This is the look before the change goes live.
+   `index.html`. Check it here: the change goes live after the merge.
 3. Merge. Each site moves its own pin the next time it builds, which is within about six hours,
    or sixteen for uisce. To see it sooner, run that site's Build site workflow by hand.
-4. If a site needed anything beyond the new pin, that was a site change, not a UI change, and
-   it probably belongs in that site's own block, not here.
+4. If a site needed anything beyond the new pin, that was a site change. It probably belongs
+   in that site's own block.
 5. **Done, as of the freshness split**: all three guards ask `statusui.js_globals()` and
    split on whichever marker their own template carries, so a piece moving between files no
    longer weakens them. What each site still carries is a canary naming one global per file,
@@ -82,14 +82,14 @@ To try an unpushed change against a site first:
 ## The sites move their own pins (2026-12-22)
 
 Barry's decision. Until this date `rollout.sh` opened a bump PR in each site, and Barry merged
-all four. They were always on the same pin, and nothing was ever looked at in a bump PR that
-could not be looked at here first.
+all four. They were always on the same pin, and anything worth checking in a bump PR can be
+checked here first.
 
-Now a PR here tests and builds the four sites, and each site's Build site workflow runs
-`scripts/take-statusui.sh` before it builds. When `src/` has changed since the site's pin, the
-script moves the pin in a copy of the site, then tests and builds the copy. If both pass it
-pushes the new `uv.lock` to the site's `main`. If not, the site still deploys on its old pin,
-and the run ends red. The next build tries again.
+Now a PR that changes `src/` tests and builds the four sites (`.github/workflows/sites.yml`).
+Each site's Build site workflow runs `scripts/take-statusui.sh` after it deploys. When `src/` has
+changed since the site's pin, the script moves the pin, then tests and builds the site. If both
+pass, it pushes the new `uv.lock` to the site's `main` and starts another build. If not, the site
+stays on its old pin and the run ends red. The next build tries again.
 
 To hold a site on one version, add `rev = "<commit>"` to `statusui` in its `pyproject.toml` and
 run `uv lock`.
@@ -97,11 +97,12 @@ run `uv lock`.
 Turned down:
 
 - **No pin at all**, with each build taking the newest statusui. A broken statusui would then
-  stop a site's data going out, and `uv.lock` would no longer say what a page was built with.
-- **Bump PRs that merge themselves.** They need a token that can write to all four sites, and
-  branch rules with required checks, which leave a docs-only PR waiting for a CI run that never
-  starts.
-- **A monorepo**, for the reasons below. Since 2026-10-02 one change here has needed a rollout.
+  stop a site publishing new data, and `uv.lock` would no longer say what a page was built with.
+- **Bump PRs that merge themselves.** They need a token that can write to all four sites. They
+  also need required checks, and a docs-only PR would then wait for a CI run that never starts.
+- **Moving the pin before the build.** A failure there could hold up the data, and the build job
+  would need write access to the repo.
+- **A monorepo**, for the reasons below. Rollouts are also rare: only one since 2026-10-02.
 
 ## Why not a monorepo (2026-10-02)
 
@@ -126,7 +127,8 @@ What it would have cost, for good:
   purged on 2026-08-10.
 - The repository boundary that stops one site importing another's code would have to become a
   test.
-- With no bump PR there is no pause to look at a site before a statusui change reaches it.
+- With no bump PR there is no pause to look at a site before a statusui change reaches it. Since
+  2026-12-22 that is so here too.
 
 The bursts were deliberate cross-site passes, and the 2026-10-02 one was a performance fix that
 could have been made while it was uisce's alone; the costs above do not come and go.
