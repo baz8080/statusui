@@ -86,6 +86,8 @@ all four. They were always on the same pin, and anything worth checking in a bum
 checked here first.
 
 Now a PR that changes `src/` tests and builds the four sites (`.github/workflows/sites.yml`).
+This check and each site's own both run the site's `scripts/check-site.sh`, so the commands are
+written once.
 Each site's Build site workflow runs `scripts/take-statusui.sh` after it deploys. When `src/` has
 changed since the site's pin, the script moves the pin, then tests and builds the site. If both
 pass, it pushes the new `uv.lock` to the site's `main` and starts another build. If not, the site
