@@ -8,7 +8,7 @@ The design layer shared by three status sites, uisce, esb and lifts, and by rail
 checked out beside this repo at `../uisce`, `../esb`, `../lifts`, `../rail-delays`. Each site
 installs this repo as a **uv git dependency pinned in its `uv.lock`**, and inlines `base.css`
 and `ui.js` into its pages at build via `statusui.assemble()`. A change here reaches a site
-only when its pin moves; `./rollout.sh` moves all four pins in one command.
+only when its pin moves, and each site moves its own the next time it builds.
 
 ## To ship a change
 
@@ -16,11 +16,14 @@ only when its pin moves; `./rollout.sh` moves all four pins in one command.
    `uv run python demo/build.py` and look at `demo/out/index.html` (light, dark, 375px).
    CI runs both on every push, with node installed so the mirror tests cannot skip —
    but only looking at the page catches a change that renders wrong rather than throws.
-2. Commit and push here.
-3. `./rollout.sh` — bumps each site's `uv.lock`, runs its tests, pushes a `bump-statusui`
-   branch and opens the PR. Merge the four PRs.
-4. If a site needed anything beyond the pin bump, that was a site change and belongs in that
-   site's own `site.css` or inline block, not here.
+2. Open a PR here. Once it is ready, CI tests and builds all four sites with the change and
+   keeps the built pages as artifacts. Look at them now. Nobody is asked again before they go
+   live.
+3. Merge. After each deploy, a site's Build site workflow runs `scripts/take-statusui.sh`. It
+   moves the pin if the site's tests and build pass. If they fail, the site stays on its old pin
+   and the run ends red. See the README, "The sites move their own pins".
+4. A site must work both before and after it takes a change. If a site has to change too, merge
+   the statusui part first. No site should be using it yet.
 
 To test an **unpushed** change against a site, run its build with the local checkout overlaid:
 `uv run --with-editable ../statusui <build-cmd>` from that site's directory.

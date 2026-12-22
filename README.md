@@ -2,7 +2,7 @@
 
 The design layer shared by three status sites — [uisce](https://github.com/baz8080/uisce),
 [esb](https://github.com/baz8080/esb) and [lifts](https://github.com/baz8080/lifts) — so a UI
-fix is written once and rolled out to each site as a pinned dependency bump.
+fix is written once and every site takes it on its next build.
 
 ```
 src/statusui/__init__.py   shared build helpers, stdlib only, Python 3.11
@@ -10,7 +10,7 @@ src/statusui/base.css      design tokens (light + dark) and every shared rule
 src/statusui/ui.js         shared browser helpers: plain ES5 globals, nothing runs at load
 src/statusui/caption.js    the day-cell caption listener alone, for pages that call only it
 src/statusui/freshness.js  the data-age line alone, for a page that wants it without the app
-rollout.sh                 bumps each consumer's pin, runs its tests, opens the four PRs
+scripts/take-statusui.sh   moves a site's pin, run by each site's own build
 demo/                      python3 demo/build.py → demo/out/index.html, fake data, every component
 tests/                     python3 -m unittest discover -s tests -t .
 ```
@@ -27,7 +27,7 @@ A consumer's redeclaration test must ask `statusui.js_globals()` for the names i
 may not use, rather than parsing `ui.js`: the bundle is three files now, and a site reading one
 of them would pass a script that shadows a name from the other - and would pass by seeing
 fewer names, so its own suite cannot catch it - which is why it is a step on the checklist
-below rather than something a green rollout can vouch for.
+below. A site's tests passing doesn't prove it.
 
 That guard also splits each template on `<!--UI-JS-->` to find where the site's own script
 begins. Neither narrow marker contains that string, so a template converted to one of them
@@ -55,27 +55,54 @@ literals and regex literals alone; the mirror tests run again over the stripped 
 comments are left, because a site may fill its own markers after `assemble()` returns.
 
 The consumers are expected at `../uisce`, `../esb`, `../lifts` and `../rail-delays` relative
-to this one (the same sibling convention as the `../esb-data` and `../lifts-data` repos), and
-that is where `rollout.sh` finds them. `rail-delays` is the fourth, of the narrow markers only.
+to this one, the same sibling convention as the `../esb-data` and `../lifts-data` repos.
+`rail-delays` takes the narrow markers only.
 
 ## To ship a change
 
 1. Edit `src/statusui/*` here. `python3 -m unittest discover -s tests -t .`;
    `python3 demo/build.py` and look at it.
-2. Commit and push here.
-3. `./rollout.sh` - for each site it bumps `uv.lock` to this commit, runs that site's tests,
-   pushes a `bump-statusui` branch and opens or updates the PR. Merge the four PRs.
-4. If a site needed anything beyond the pin bump, that was a site change, not a UI change —
-   and it probably belongs in that site's own block, not here.
+2. Open a PR here. Once it is ready, CI runs each site's tests and builds each site with the
+   change. The built pages are on the run, under Artifacts: download one and open its
+   `index.html`. Check it here: the change goes live after the merge.
+3. Merge. Each site moves its own pin the next time it builds, which is within about six hours,
+   or sixteen for uisce. To see it sooner, run that site's Build site workflow by hand.
+4. If a site needed anything beyond the new pin, that was a site change. It probably belongs
+   in that site's own block.
 5. **Done, as of the freshness split**: all three guards ask `statusui.js_globals()` and
    split on whichever marker their own template carries, so a piece moving between files no
    longer weakens them. What each site still carries is a canary naming one global per file,
    and `freshness` is not in any of those lists yet; a site adds it in its own PR. Nothing in
-   a site's suite or a green rollout says it is missing: the guard passes by seeing fewer
+   a site's suite says it is missing: the guard passes by seeing fewer
    names.
 
 To try an unpushed change against a site first:
 `uv run --with-editable ../statusui <build-cmd>` from that site's directory.
+
+## The sites move their own pins (2026-12-22)
+
+Barry's decision. Until this date `rollout.sh` opened a bump PR in each site, and Barry merged
+all four. They were always on the same pin, and anything worth checking in a bump PR can be
+checked here first.
+
+Now a PR that changes `src/` tests and builds the four sites (`.github/workflows/sites.yml`).
+Each site's Build site workflow runs `scripts/take-statusui.sh` after it deploys. When `src/` has
+changed since the site's pin, the script moves the pin, then tests and builds the site. If both
+pass, it pushes the new `uv.lock` to the site's `main` and starts another build. If not, the site
+stays on its old pin and the run ends red. The next build tries again.
+
+To hold a site on one version, add `rev = "<commit>"` to `statusui` in its `pyproject.toml` and
+run `uv lock`.
+
+Turned down:
+
+- **No pin at all**, with each build taking the newest statusui. A broken statusui would then
+  stop a site publishing new data, and `uv.lock` would no longer say what a page was built with.
+- **Bump PRs that merge themselves.** They need a token that can write to all four sites. They
+  also need required checks, and a docs-only PR would then wait for a CI run that never starts.
+- **Moving the pin before the build.** A failure there could hold up the data, and the build job
+  would need write access to the repo.
+- **A monorepo**, for the reasons below. Rollouts are also rare: only one since 2026-10-02.
 
 ## Why not a monorepo (2026-10-02)
 
@@ -100,7 +127,8 @@ What it would have cost, for good:
   purged on 2026-08-10.
 - The repository boundary that stops one site importing another's code would have to become a
   test.
-- With no bump PR there is no pause to look at a site before a statusui change reaches it.
+- With no bump PR there is no pause to look at a site before a statusui change reaches it. Since
+  2026-12-22 that is so here too.
 
 The bursts were deliberate cross-site passes, and the 2026-10-02 one was a performance fix that
 could have been made while it was uisce's alone; the costs above do not come and go.
@@ -108,7 +136,7 @@ Reconsider if passes that touch statusui and several sites at once become routin
 a fortnight.
 
 When a change does need both, land the statusui half first as something no site uses yet (a
-new marker, helper or custom property), roll it out as a plain bump, then adopt it in each
+new marker, helper or custom property), let the sites take it, then adopt it in each
 site's own PR. Re-pinning sites to a statusui branch under review is what made 2026-10-02
 expensive.
 

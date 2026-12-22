@@ -1,5 +1,5 @@
 # Installed by the consumers as a uv git dependency pinned in their uv.lock;
-# rollout.sh moves the pins.
+# each moves its own pin with scripts/take-statusui.sh.
 [project]
 name = "statusui"
 version = "0.1.0"
