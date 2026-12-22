@@ -155,7 +155,7 @@ function foldAccents(text) {
 // name or a [name, target] pair: counties whose own name starts with `query` come
 // first, then indexed names by how early they match, alphabetical within a
 // rank, capped at 40 so one keystroke cannot render a thousand buttons. Pure,
-// and folds `query` itself, so it is safe standalone.
+// and callers can pass `query` as typed.
 //
 // A hit is [name, county], or [name, county, target] when the entry carried
 // one. The target is shipped by the site rather than derived here because the
