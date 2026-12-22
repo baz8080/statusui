@@ -27,34 +27,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        site: [uisce, esb, lifts, rail-delays]
         include:
           - site: uisce
-            prepare: scripts/fetch-db.sh
-            test: pytest -q
-            build: uisce-site --fail-over-budget
-          - site: esb
-            data: esb-data
-            prepare: python -m esb_outages rebuild
-            test: python -m unittest discover -s tests -t .
-            build: python -m esb_site
-          - site: lifts
-            data: lifts-data
-            prepare: python -m lift_status rebuild
-            test: python -m unittest discover -s tests -t .
-            build: python -m lift_site
-          - site: rail-delays
-            data: lifts-data
-            prepare: "true"
-            test: python -m unittest discover -s tests -t .
-            build: python -m delay_site
-    defaults:
-      run:
-        shell: bash
-        working-directory: site
-    env:
-      ESB_DATA_DIR: ${{ github.workspace }}/data
-      LIFT_STATUS_DATA_DIR: ${{ github.workspace }}/data
-      GH_TOKEN: ${{ github.token }}
+            args: --fail-over-budget
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,24 +41,15 @@ jobs:
           repository: baz8080/${{ matrix.site }}
           path: site
 
-      - uses: actions/checkout@v7
-        if: matrix.data
-        with:
-          repository: baz8080/${{ matrix.data }}
-          path: data
-
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           prune-cache: true
 
-      - name: Fetch or rebuild the site's data
-        run: uv run --with-editable ../statusui ${{ matrix.prepare }}
-
-      - name: Test the site with this statusui
-        run: uv run --with-editable ../statusui ${{ matrix.test }}
-
-      - name: Build the site with this statusui
-        run: uv run --with-editable ../statusui ${{ matrix.build }}
+      - name: Test and build the site with this statusui
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --with-editable ../statusui scripts/check-site.sh ${{ matrix.args }}
 
       - uses: actions/upload-artifact@v7
         with:
