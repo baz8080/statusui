@@ -10,7 +10,7 @@ src/statusui/base.css      design tokens (light + dark) and every shared rule
 src/statusui/ui.js         shared browser helpers: plain ES5 globals, nothing runs at load
 src/statusui/caption.js    the day-cell caption listener alone, for pages that call only it
 src/statusui/freshness.js  the data-age line alone, for a page that wants it without the app
-.github/actions/take-statusui   the step each site's build runs to move its own pin
+scripts/take-statusui.sh   moves a site's pin, run by each site's own build
 demo/                      python3 demo/build.py → demo/out/index.html, fake data, every component
 tests/                     python3 -m unittest discover -s tests -t .
 ```
@@ -86,10 +86,13 @@ all four. They were always on the same pin, and nothing was ever looked at in a 
 could not be looked at here first.
 
 Now a PR here tests and builds the four sites, and each site's Build site workflow runs
-`.github/actions/take-statusui` before it builds. When `src/` has changed since the site's pin,
-the step moves the pin, runs the site's tests and pushes the new `uv.lock` to the site's `main`.
-If the tests fail, the site still builds and deploys on its old pin, and the run ends red. The
-next build tries again.
+`scripts/take-statusui.sh` before it builds. When `src/` has changed since the site's pin, the
+script moves the pin in a copy of the site, then tests and builds the copy. If both pass it
+pushes the new `uv.lock` to the site's `main`. If not, the site still deploys on its old pin,
+and the run ends red. The next build tries again.
+
+To hold a site on one version, add `rev = "<commit>"` to `statusui` in its `pyproject.toml` and
+run `uv lock`.
 
 Turned down:
 

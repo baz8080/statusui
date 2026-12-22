@@ -1,5 +1,5 @@
 # Installed by the consumers as a uv git dependency pinned in their uv.lock;
-# each moves its own pin with .github/actions/take-statusui.
+# each moves its own pin with scripts/take-statusui.sh.
 [project]
 name = "statusui"
 version = "0.1.0"

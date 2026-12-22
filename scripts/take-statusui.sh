@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Move a site's statusui pin to the newest statusui, and push it to the site's main.
-# usage: take.sh TEST_COMMAND, from the root of the site's checkout
+# usage: take-statusui.sh CHECK, from the root of the site's checkout. CHECK is a bash
+# script that tests and builds the site; the pin moves only if it passes.
 set -euo pipefail
 
-test_command="$1"
+check="$1"
 scratch="$(mktemp -d)"
 
 read_pin() {
@@ -27,11 +28,12 @@ fi
 
 # In a worktree, so a failure or a timeout leaves the build on the old pin.
 git worktree add -q --detach "$scratch/site"
-(
-  cd "$scratch/site"
-  uv lock -q --upgrade-package statusui
-  bash -euo pipefail -c "$test_command"
-)
+(cd "$scratch/site" && uv lock -q --upgrade-package statusui)
+if git -C "$scratch/site" diff --quiet -- uv.lock; then
+  echo "pyproject.toml holds statusui at ${old:0:7}"
+  exit 0
+fi
+(cd "$scratch/site" && bash -euo pipefail -c "$check")
 
 read -r _ new <<<"$(read_pin "$scratch/site")"
 changes="$(git -C "$scratch/statusui" log --no-decorate --oneline "$old..$new" -- src || true)"

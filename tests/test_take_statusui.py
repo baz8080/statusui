@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TAKE = Path(__file__).parents[1] / ".github/actions/take-statusui/take.sh"
+TAKE = Path(__file__).parents[1] / "scripts/take-statusui.sh"
 
 PACKAGE = """[project]
 name = "statusui"
@@ -81,9 +81,9 @@ class TakeStatusui(unittest.TestCase):
         run(self.origin.parent, "git", "clone", "-q", "--depth=1", self.origin.as_uri(), str(folder))
         return folder
 
-    def take(self, test_command="true", checkout=None):
+    def take(self, check="true", checkout=None):
         return subprocess.run(
-            [str(TAKE), test_command],
+            [str(TAKE), check],
             cwd=checkout or self.checkout,
             env=ENV,
             capture_output=True,
@@ -110,12 +110,12 @@ class TakeStatusui(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(run(self.origin, "git", "rev-parse", "main"), before)
 
-    def test_the_sites_tests_see_the_new_pin(self):
+    def test_the_check_sees_the_new_pin(self):
         new = commit(self.statusui, "src/base.css", "a { color: red }\n")
         result = self.take(f"grep -q {new} uv.lock")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_failing_tests_leave_main_and_the_checkout_on_the_old_pin(self):
+    def test_a_failing_check_leaves_main_and_the_checkout_on_the_old_pin(self):
         commit(self.statusui, "src/base.css", "a { color: red }\n")
         result = self.take("false")
         self.assertNotEqual(result.returncode, 0)
@@ -140,6 +140,23 @@ class TakeStatusui(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(self.old, (self.checkout / "uv.lock").read_text())
         self.assertIn(self.old, self.published_lock())
+
+    def test_every_line_of_the_check_must_pass(self):
+        commit(self.statusui, "src/base.css", "a { color: red }\n")
+        self.assertNotEqual(self.take("false\ntrue").returncode, 0)
+        self.assertIn(self.old, self.published_lock())
+
+    def test_a_site_that_holds_its_statusui_stays_there(self):
+        url = self.statusui.as_uri()
+        held = SITE.format(url=url).replace(f'"{url}"', f'"{url}", rev = "{self.old}"')
+        commit(self.author, "pyproject.toml", held)
+        run(self.author, "uv", "lock", "-q")
+        commit(self.author, "uv.lock", (self.author / "uv.lock").read_text())
+        run(self.author, "git", "push", "-q", "origin", "main")
+        commit(self.statusui, "src/base.css", "a { color: red }\n")
+        result = self.take("false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("holds statusui", result.stdout)
 
     def test_a_lock_without_the_pin_is_an_error(self):
         (self.checkout / "uv.lock").write_text("version = 1\n")
