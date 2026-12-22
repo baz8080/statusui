@@ -55,6 +55,7 @@ JS_GLOBALS = {
     "pending",
     "freshness",
     "stampLine",
+    "foldAccents",
     "searchHits",
     "bindSearch",
 }
@@ -571,6 +572,13 @@ console.log(JSON.stringify(searchHits({json.dumps(query)},
 
     def test_the_query_is_lowercased_inside(self):
         self.assertEqual(self.hits("DÚN"), [["Dún Laoghaire", "Dublin"]])
+
+    def test_a_query_without_the_fada_finds_the_name_with_it(self):
+        self.assertEqual(self.hits("dun laoghaire"), [["Dún Laoghaire", "Dublin"]])
+
+    def test_a_query_with_a_stray_fada_finds_the_name_without_it(self):
+        self.assertEqual(self.hits("córk"), [["Cork", "Cork"]])
+        self.assertEqual(self.hits("cóbh"), [["Cobh", "Cork"]])
 
     def test_a_place_indexed_under_itself_renders_once(self):
         # lifts keys each station under its own name, so a prefix hit and a

@@ -146,29 +146,34 @@ function pending(on) {
 }
 
 /* --- the place search ---------------------------------------------------- */
+// Typing "dun laoghaire" has to find Dún Laoghaire.
+function foldAccents(text) {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 // Ranked hits for a place query against {county: [entry]}, where an entry is a
 // name or a [name, target] pair: counties whose own name starts with `query` come
 // first, then indexed names by how early they match, alphabetical within a
 // rank, capped at 40 so one keystroke cannot render a thousand buttons. Pure,
-// and lowercases `query` itself, so it is safe standalone.
+// and callers can pass `query` as typed.
 //
 // A hit is [name, county], or [name, county, target] when the entry carried
 // one. The target is shipped by the site rather than derived here because the
 // slug above is not statusui.slug: it leaves a fada as a dash, which would send
 // 20 of Ireland's place names to a URL that does not exist.
 function searchHits(query, counties, index) {
-  query = query.toLowerCase();
+  query = foldAccents(query);
   var hits = [];
   // Counties first, so typing a county name never buries it under the places
   // inside it.
   counties.forEach(function (county) {
-    if (county.toLowerCase().indexOf(query) === 0) hits.push([county, county, 0]);
+    if (foldAccents(county).indexOf(query) === 0) hits.push([county, county, 0]);
   });
   counties.forEach(function (county) {
     (index[county] || []).forEach(function (entry) {
       var plain = typeof entry === "string";
       var name = plain ? entry : entry[0];
-      var at = name.toLowerCase().indexOf(query);
+      var at = foldAccents(name).indexOf(query);
       if (at !== -1) hits.push([name, county, at + 1, plain ? null : entry[1]]);
     });
   });
