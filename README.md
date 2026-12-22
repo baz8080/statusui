@@ -149,7 +149,7 @@ row (`.place > .row`, `.cname`, `.stats`, `.chev`, focus ring); `.gradechip` and
 `.empty`, `.case`, `.tl`, `.nav`); footer and its disclosures; the 640 px reflow. In JS: `esc`, `slug`,
 `monthLabel(Long)`, `num`, `plural`, `fmtHours`, `fmtDays`, `when`, `monthTabs`, `dayCells`,
 `bindDayCaption`, `cacheBust`, `loadShard`, `pending`, `freshness`, `stampLine`, and the place search:
-`searchHits` ranks, `bindSearch` runs the box (lazy index fetch, dropdown, pick); a site
+`foldAccents` lets a query skip the fada, `searchHits` ranks, `bindSearch` runs the box (lazy index fetch, dropdown, pick); a site
 supplies the index file, its counties, the pick handler, and optionally a per-hit note, a
 per-hit target in the index and an `href` that turns the hits into real links. A targeted entry
 that shares its county's name keeps its own row under the county's, annotated with the county
