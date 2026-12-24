@@ -35,6 +35,8 @@ UI_CSS, UI_JS = "<!--UI-CSS-->", "<!--UI-JS-->"
 UI_JS_CAPTION, UI_JS_FRESH = "<!--UI-JS-CAPTION-->", "<!--UI-JS-FRESH-->"
 UI_WAIT = "<!--UI-WAIT-->"
 
+INITIAL_BUDGET = 500 * 1024
+
 # Self-contained, because it runs in <head> before ui.js exists. The load event
 # is the fallback for a script that throws before calling pending(false), and the
 # timer for a data file that stalls rather than fails.
@@ -130,6 +132,39 @@ def assemble(template, markers=None):
     for name, text in (markers or {}).items():
         page = page.replace(f"<!--{name}-->", text)
     return strip_comments(page)
+
+
+def footer_line(repo_url, disclaimer, depth=0):
+    """The last line of every page's footer; `depth` is how many folders down the page is."""
+    privacy = "../" * depth + "privacy.html"
+    return (
+        f'<p id="gen"><a href="{html.escape(repo_url)}">Source code</a>'
+        f' · <a href="{privacy}">Privacy</a> · {html.escape(disclaimer, quote=False)}</p>'
+    )
+
+
+def beacon(token):
+    """Cloudflare's visit counter. Empty without a token, and only the live build passes one."""
+    if not token:
+        return ""
+    config = html.escape(json.dumps({"token": token}), quote=False)
+    return (
+        "<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js'"
+        f" data-cf-beacon='{config}'></script>"
+    )
+
+
+def privacy_page(markers):
+    """privacy.html with a site's own words in it, one entry in `markers` per <!--NAME-->.
+
+    Refuses a missing or unknown name. An unfilled marker is an HTML comment, so that
+    section would vanish from the page and nobody would notice.
+    """
+    template = (HERE / "privacy.html").read_text(encoding="utf-8")
+    wanted = set(re.findall(r"<!--([A-Z-]+)-->", template)) - {"UI-CSS"}
+    if set(markers) != wanted:
+        raise ValueError(f"privacy page markers differ: {sorted(set(markers) ^ wanted)}")
+    return assemble(template, markers)
 
 
 _JS_TOKEN = re.compile(
@@ -396,6 +431,19 @@ def sitemap(base_url, paths, lastmod):
 
 def robots(base_url):
     return f"User-agent: *\nAllow: /\nSitemap: {base_url}/sitemap.xml\n"
+
+
+def budget_exit(initial, budget, fail=False):
+    """The exit code for an initial load of `initial` bytes, with a GitHub annotation when over.
+
+    A PR's build passes `fail`. A build that only refreshes data warns and still
+    deploys, so growth never leaves stale data up.
+    """
+    if initial <= budget:
+        return 0
+    level = "error" if fail else "warning"
+    print(f"::{level}::initial load {initial:,} bytes is over the {budget:,} budget")
+    return int(fail)
 
 
 def size_report(site_dir, budget, pages_dir, pages_label, extra=()):
