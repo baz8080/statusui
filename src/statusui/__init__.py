@@ -35,7 +35,6 @@ UI_CSS, UI_JS = "<!--UI-CSS-->", "<!--UI-JS-->"
 UI_JS_CAPTION, UI_JS_FRESH = "<!--UI-JS-CAPTION-->", "<!--UI-JS-FRESH-->"
 UI_WAIT = "<!--UI-WAIT-->"
 
-# What a reader may download before doing anything, unless a site sets less.
 INITIAL_BUDGET = 500 * 1024
 
 # Self-contained, because it runs in <head> before ui.js exists. The load event
