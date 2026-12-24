@@ -1,5 +1,7 @@
 """Guards on the shared files. Run with `python3 -m unittest discover -s tests -t .`."""
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -399,6 +401,75 @@ class TestPython(unittest.TestCase):
             total, text = statusui.size_report(site, 4096, "pages", "pages")
         self.assertEqual(total, 2)
         self.assertNotIn("shards", text)
+
+
+class TestBudgetExit(unittest.TestCase):
+    def run_exit(self, *args, **kwargs):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = statusui.budget_exit(*args, **kwargs)
+        return code, out.getvalue()
+
+    def test_the_budget_is_500_kb(self):
+        self.assertEqual(statusui.INITIAL_BUDGET, 500 * 1024)
+
+    def test_a_load_at_the_budget_passes_in_silence(self):
+        self.assertEqual(self.run_exit(statusui.INITIAL_BUDGET, fail=True), (0, ""))
+
+    def test_over_it_a_deploy_is_warned_and_goes_ahead(self):
+        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1)
+        self.assertEqual((code, out), (0, "::warning::initial load 512,001 bytes is over the 512,000 budget\n"))
+
+    def test_over_it_a_pr_fails(self):
+        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1, fail=True)
+        self.assertEqual(code, 1)
+        self.assertTrue(out.startswith("::error::"))
+
+    def test_a_site_can_set_a_lower_budget(self):
+        self.assertEqual(self.run_exit(101, fail=True, budget=100)[0], 1)
+
+
+class TestSharedPageParts(unittest.TestCase):
+    MARKERS = {
+        "SITE-NAME": "Test status",
+        "SITE-CSS": ".own { color: red; }",
+        "CANONICAL": "https://example.org/privacy.html",
+        "BEACON": "",
+        "SUMMARY": "It shows trains.",
+        "UPDATED": "1 August 2026",
+        "VISIT": "<li>Trains load.</li>",
+        "DATA": "<h2>The train data</h2>",
+        "CHANGES": "<li>First version.</li>",
+        "FOOTER": "<p>The end.</p>",
+    }
+
+    def test_the_footer_line_finds_the_privacy_page_from_any_depth(self):
+        line = statusui.footer_line("https://example.org/repo", "not affiliated with A & B.", depth=2)
+        self.assertEqual(
+            line,
+            '<p id="gen"><a href="https://example.org/repo">Source code</a> · '
+            '<a href="../../privacy.html">Privacy</a> · not affiliated with A &amp; B.</p>',
+        )
+        self.assertIn('href="privacy.html"', statusui.footer_line("https://example.org/repo", ""))
+
+    def test_no_token_means_no_visit_counter(self):
+        self.assertEqual(statusui.beacon(""), "")
+        self.assertEqual(statusui.beacon(None), "")
+
+    def test_the_token_reaches_the_visit_counter_as_json(self):
+        config = re.search(r"data-cf-beacon='([^']*)'", statusui.beacon("abc123")).group(1)
+        self.assertEqual(json.loads(config), {"token": "abc123"})
+
+    def test_the_privacy_page_carries_every_part_a_site_gives_it(self):
+        page = statusui.privacy_page(self.MARKERS)
+        for text in self.MARKERS.values():
+            self.assertIn(text, page)
+        self.assertNotIn("<!--", page)
+
+    def test_the_privacy_page_refuses_a_missing_or_unknown_part(self):
+        without = {name: text for name, text in self.MARKERS.items() if name != "DATA"}
+        for markers in (without, {**self.MARKERS, "EXTRA": ""}):
+            with self.assertRaises(ValueError):
+                statusui.privacy_page(markers)
 
 
 @needs_node
