@@ -161,11 +161,11 @@ county's, annotated with the county by default; a site will want its own word fo
 `month_label`, `dumps`, `stamp`, `when`, `hours`, `days`, `day_cells`, `sitemap`, `robots`,
 `size_report`, `budget_exit`, `footer_line`, `beacon`, `privacy_page`.
 
-`budget_exit` gives the build's exit code for its initial load: over 500 KB fails a PR and only
-warns on a deploy. `footer_line` is the "Source code · Privacy" line. `beacon` is Cloudflare's
+`budget_exit` gives the build's exit code for the size of the first page load. Over 500 KB fails
+a PR but only warns on a deploy. `footer_line` is the "Source code · Privacy" line. `beacon` is Cloudflare's
 visit counter, and is empty without a token, so local and test builds don't load it.
-`privacy_page` holds the words every site's privacy page shares. A site gives it the parts that
-differ: what its data is, what loads on its pages, and its list of changes.
+`privacy_page` has the wording every site's privacy page shares. Each site adds its own parts: what
+its data is, what loads on its pages, and its list of changes.
 
 **Per site, on purpose** — the bar colour classes (each site maps its own cell values to hues);
 the two layout knobs `--row-cols` and `--stats-cols`; every domain widget (uisce's health mark,

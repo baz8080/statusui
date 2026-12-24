@@ -413,19 +413,19 @@ class TestBudgetExit(unittest.TestCase):
         self.assertEqual(statusui.INITIAL_BUDGET, 500 * 1024)
 
     def test_a_load_at_the_budget_passes_in_silence(self):
-        self.assertEqual(self.run_exit(statusui.INITIAL_BUDGET, fail=True), (0, ""))
+        self.assertEqual(self.run_exit(statusui.INITIAL_BUDGET, statusui.INITIAL_BUDGET, fail=True), (0, ""))
 
     def test_over_it_a_deploy_is_warned_and_goes_ahead(self):
-        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1)
+        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1, statusui.INITIAL_BUDGET)
         self.assertEqual((code, out), (0, "::warning::initial load 512,001 bytes is over the 512,000 budget\n"))
 
     def test_over_it_a_pr_fails(self):
-        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1, fail=True)
+        code, out = self.run_exit(statusui.INITIAL_BUDGET + 1, statusui.INITIAL_BUDGET, fail=True)
         self.assertEqual(code, 1)
         self.assertTrue(out.startswith("::error::"))
 
     def test_a_site_can_set_a_lower_budget(self):
-        self.assertEqual(self.run_exit(101, fail=True, budget=100)[0], 1)
+        self.assertEqual(self.run_exit(101, 100, fail=True)[0], 1)
 
 
 class TestSharedPageParts(unittest.TestCase):

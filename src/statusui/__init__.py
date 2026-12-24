@@ -145,7 +145,7 @@ def footer_line(repo_url, disclaimer, depth=0):
 
 
 def beacon(token):
-    """Cloudflare's visit counter, or nothing without a token: only the live build passes one."""
+    """Cloudflare's visit counter. Empty without a token, and only the live build passes one."""
     if not token:
         return ""
     config = html.escape(json.dumps({"token": token}), quote=False)
@@ -158,8 +158,8 @@ def beacon(token):
 def privacy_page(markers):
     """privacy.html with a site's own words in it, one entry in `markers` per <!--NAME-->.
 
-    Refuses a missing or unknown name: a marker left unfilled is an HTML comment, so
-    the page would lose that section and nobody would see it.
+    Refuses a missing or unknown name. An unfilled marker is an HTML comment, so that
+    section would vanish from the page and nobody would notice.
     """
     template = (HERE / "privacy.html").read_text(encoding="utf-8")
     wanted = set(re.findall(r"<!--([A-Z-]+)-->", template)) - {"UI-CSS"}
@@ -434,7 +434,7 @@ def robots(base_url):
     return f"User-agent: *\nAllow: /\nSitemap: {base_url}/sitemap.xml\n"
 
 
-def budget_exit(initial, fail=False, budget=INITIAL_BUDGET):
+def budget_exit(initial, budget, fail=False):
     """The exit code for an initial load of `initial` bytes, with a GitHub annotation when over.
 
     A PR's build passes `fail`. A build that only refreshes data warns and still
