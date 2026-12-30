@@ -28,9 +28,6 @@ jobs:
       fail-fast: false
       matrix:
         site: [uisce, esb, lifts, rail-delays]
-        include:
-          - site: uisce
-            args: --fail-over-budget
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,7 +46,7 @@ jobs:
         working-directory: site
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run --with-editable ../statusui scripts/check-site.sh ${{ matrix.args }}
+        run: uv run --with-editable ../statusui scripts/check-site.sh --fail-over-budget
 
       - uses: actions/upload-artifact@v7
         with:
