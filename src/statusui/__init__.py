@@ -214,7 +214,9 @@ _CSS_TOKEN = re.compile(
     re.X | re.S,
 )
 _REST_OF_LINE = re.compile(r"[ \t]*(?:\r?\n|$)")
-_ELEMENT = re.compile(r"(<(style|script)\b([^>]*)>)(.*?)(</\2>)", re.S | re.I)
+_ELEMENT = re.compile(
+    r"(?P<open><(?P<tag>style|script)\b(?P<attrs>[^>]*)>)(?P<body>.*?)(?P<close></(?P=tag)>)", re.S | re.I
+)
 
 
 def _drop_comment(out, src, start, end, css=False):
@@ -320,14 +322,14 @@ def strip_comments(page):
     """Strip the comments from every inline <style> and classic <script> in `page`."""
 
     def strip_element(element):
-        tag, attrs = element.group(2).lower(), element.group(3)
+        tag, attrs = element["tag"].lower(), element["attrs"]
         type_attribute = re.search(r"\btype\s*=\s*['\"]?([\w/+.-]+)", attrs)
         is_data_script = (
             tag == "script" and type_attribute and type_attribute.group(1) not in ("module", "text/javascript")
         )
         if re.search(r"\bsrc\s*=", attrs) or is_data_script:
             return element.group()
-        return element.group(1) + _strip_element(tag, element.group(4)) + element.group(5)
+        return element["open"] + _strip_element(tag, element["body"]) + element["close"]
 
     return _ELEMENT.sub(strip_element, page)
 
