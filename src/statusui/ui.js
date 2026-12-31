@@ -167,30 +167,33 @@ function searchHits(query, counties, index) {
   // Counties first, so typing a county name never buries it under the places
   // inside it.
   counties.forEach(function (county) {
-    if (foldAccents(county).indexOf(query) === 0) hits.push([county, county, 0]);
+    if (foldAccents(county).indexOf(query) === 0) {
+      hits.push({ name: county, county: county, rank: 0, target: null });
+    }
   });
   counties.forEach(function (county) {
     (index[county] || []).forEach(function (entry) {
       var plain = typeof entry === "string";
       var name = plain ? entry : entry[0];
       var at = foldAccents(name).indexOf(query);
-      if (at !== -1) hits.push([name, county, at + 1, plain ? null : entry[1]]);
+      if (at !== -1) {
+        hits.push({ name: name, county: county, rank: at + 1, target: plain ? null : entry[1] });
+      }
     });
   });
-  hits.sort(function (a, b) { return a[2] - b[2] || a[0].localeCompare(b[0]); });
+  hits.sort(function (a, b) { return a.rank - b.rank || a.name.localeCompare(b.name); });
   // keyed on the target too: a targeted entry named for its county is a
   // different destination, a bare one (lifts indexes each station under
   // itself) is still the county's own row
   var seen = {}, out = [];
   for (var i = 0; i < hits.length && out.length < 40; i++) {
-    var key = hits[i][0] + "|" + hits[i][1] + "|" + (hits[i][3] == null ? "" : hits[i][3]);
+    var hit = hits[i];
+    var key = hit.name + "|" + hit.county + "|" + (hit.target == null ? "" : hit.target);
     if (!seen[key]) {
       seen[key] = true;
       // the pair stays a pair when there is no target, so a site that indexes
       // plain names sees exactly the shape it saw before
-      out.push(hits[i][3] == null
-        ? [hits[i][0], hits[i][1]]
-        : [hits[i][0], hits[i][1], hits[i][3]]);
+      out.push(hit.target == null ? [hit.name, hit.county] : [hit.name, hit.county, hit.target]);
     }
   }
   return out;
@@ -263,13 +266,14 @@ function bindSearch(opts) {
     var hits = searchHits(query, opts.counties, idx);
     opts.results.innerHTML = hits.length
       ? hits.map(function (hit) {
-          var rc = opts.note ? opts.note(hit[0], hit[1], hit[2])
-            : (hit[0] === hit[1] && hit[2] == null ? "" : hit[1]);
-          var attrs = ' data-c="' + esc(hit[1]) + '"' +
-            (hit[2] == null ? "" : ' data-t="' + esc(hit[2]) + '"');
-          var body = esc(hit[0]) + (rc ? ' <span class="rc">' + esc(rc) + "</span>" : "");
+          var name = hit[0], county = hit[1], target = hit[2];
+          var hitNote = opts.note ? opts.note(name, county, target)
+            : (name === county && target == null ? "" : county);
+          var attrs = ' data-c="' + esc(county) + '"' +
+            (target == null ? "" : ' data-t="' + esc(target) + '"');
+          var body = esc(name) + (hitNote ? ' <span class="rc">' + esc(hitNote) + "</span>" : "");
           return opts.href
-            ? '<a href="' + esc(opts.href(hit[1], hit[2])) + '"' + attrs + ">" + body + "</a>"
+            ? '<a href="' + esc(opts.href(county, target)) + '"' + attrs + ">" + body + "</a>"
             : "<button" + attrs + ">" + body + "</button>";
         }).join("")
       : '<div class="none">Nothing matching “' + esc(query) + '”</div>';

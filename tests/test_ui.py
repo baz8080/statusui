@@ -75,16 +75,16 @@ def scheme_tokens():
     return light, {**light, **dict(re.findall(hexes, dark.group(1)))}
 
 
-def contrast(fg, bg):
-    def lum(hx):
-        def chan(channel):
+def contrast(lettering, fill):
+    def luminance(hex_colour):
+        def linear(channel):
             return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
 
-        red, green, blue = (chan(int(hx[i : i + 2], 16) / 255) for i in (1, 3, 5))
+        red, green, blue = (linear(int(hex_colour[i : i + 2], 16) / 255) for i in (1, 3, 5))
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
-    fg_lum, bg_lum = lum(fg), lum(bg)
-    return (max(fg_lum, bg_lum) + 0.05) / (min(fg_lum, bg_lum) + 0.05)
+    lettering_luminance, fill_luminance = luminance(lettering), luminance(fill)
+    return (max(lettering_luminance, fill_luminance) + 0.05) / (min(lettering_luminance, fill_luminance) + 0.05)
 
 
 class TestCss(unittest.TestCase):
@@ -115,7 +115,7 @@ class TestCss(unittest.TestCase):
 
     def test_tokens_are_declared_for_both_schemes(self):
         light = re.search(r":root\s*\{(.*?)\}", CSS, re.S).group(1)
-        for tok in (
+        for token in (
             "--page",
             "--surface",
             "--ink",
@@ -127,7 +127,7 @@ class TestCss(unittest.TestCase):
             "--row-cols",
             "--stats-cols",
         ):
-            self.assertIn(tok + ":", light)
+            self.assertIn(token + ":", light)
         dark = re.search(r"prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\}", CSS, re.S)
         self.assertIsNotNone(dark)
         self.assertIn("--page:", dark.group(1))
@@ -142,15 +142,17 @@ class TestCss(unittest.TestCase):
         # the header comment's claim, held to: every *-text hue reads as 4.5:1
         # text on both page and surface, in both schemes
         for tokens in scheme_tokens():
-            for txt in ("--good-text", "--warning-text", "--serious-text", "--critical-text"):
-                for bg in ("--page", "--surface"):
-                    self.assertGreaterEqual(contrast(tokens[txt], tokens[bg]), 4.5, f"{txt} on {bg}")
+            for text_token in ("--good-text", "--warning-text", "--serious-text", "--critical-text"):
+                for backdrop in ("--page", "--surface"):
+                    self.assertGreaterEqual(
+                        contrast(tokens[text_token], tokens[backdrop]), 4.5, f"{text_token} on {backdrop}"
+                    )
 
     def test_fills_carry_the_lettering_set_on_them(self):
         # What .gradechip, .g-* and the banner actually pair. Every chip is a
         # plain token now, so every chip is in here.
         for tokens in scheme_tokens():
-            for fg, fill in (
+            for lettering, fill in (
                 ("#ffffff", "--good"),
                 ("#ffffff", "--fair"),
                 ("#ffffff", "--critical"),
@@ -159,7 +161,9 @@ class TestCss(unittest.TestCase):
                 ("#1a1a19", "--warning"),
                 ("--ink-2", "--cell-empty"),
             ):
-                self.assertGreaterEqual(contrast(tokens.get(fg, fg), tokens[fill]), 4.5, f"{fg} on {fill}")
+                self.assertGreaterEqual(
+                    contrast(tokens.get(lettering, lettering), tokens[fill]), 4.5, f"{lettering} on {fill}"
+                )
 
     def test_the_scale_runs_a_to_f_inclusive(self):
         # A site emits `gradechip g-<letter>` from its own band table, so a
