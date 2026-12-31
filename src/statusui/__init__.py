@@ -214,7 +214,7 @@ _CSS_TOKEN = re.compile(
     re.X | re.S,
 )
 _REST_OF_LINE = re.compile(r"[ \t]*(?:\r?\n|$)")
-_BLOCK = re.compile(r"(<(style|script)\b([^>]*)>)(.*?)(</\2>)", re.S | re.I)
+_ELEMENT = re.compile(r"(<(style|script)\b([^>]*)>)(.*?)(</\2>)", re.S | re.I)
 
 
 def _drop_comment(out, src, start, end, css=False):
@@ -312,22 +312,24 @@ def strip_css(src):
 
 
 @functools.lru_cache(maxsize=64)
-def _strip_block(tag, body):
+def _strip_element(tag, body):
     return strip_css(body) if tag == "style" else strip_js(body)
 
 
 def strip_comments(page):
     """Strip the comments from every inline <style> and classic <script> in `page`."""
 
-    def one(block):
-        tag, attrs = block.group(2).lower(), block.group(3)
-        typed = re.search(r"\btype\s*=\s*['\"]?([\w/+.-]+)", attrs)
-        data = tag == "script" and typed and typed.group(1) not in ("module", "text/javascript")
-        if re.search(r"\bsrc\s*=", attrs) or data:
-            return block.group()
-        return block.group(1) + _strip_block(tag, block.group(4)) + block.group(5)
+    def strip_element(element):
+        tag, attrs = element.group(2).lower(), element.group(3)
+        type_attribute = re.search(r"\btype\s*=\s*['\"]?([\w/+.-]+)", attrs)
+        is_data_script = (
+            tag == "script" and type_attribute and type_attribute.group(1) not in ("module", "text/javascript")
+        )
+        if re.search(r"\bsrc\s*=", attrs) or is_data_script:
+            return element.group()
+        return element.group(1) + _strip_element(tag, element.group(4)) + element.group(5)
 
-    return _BLOCK.sub(one, page)
+    return _ELEMENT.sub(strip_element, page)
 
 
 def slug(name):

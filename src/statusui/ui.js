@@ -263,11 +263,11 @@ function bindSearch(opts) {
     var hits = searchHits(query, opts.counties, idx);
     opts.results.innerHTML = hits.length
       ? hits.map(function (hit) {
-          var rc = opts.note ? opts.note(hit[0], hit[1], hit[2])
+          var hitNote = opts.note ? opts.note(hit[0], hit[1], hit[2])
             : (hit[0] === hit[1] && hit[2] == null ? "" : hit[1]);
           var attrs = ' data-c="' + esc(hit[1]) + '"' +
             (hit[2] == null ? "" : ' data-t="' + esc(hit[2]) + '"');
-          var body = esc(hit[0]) + (rc ? ' <span class="rc">' + esc(rc) + "</span>" : "");
+          var body = esc(hit[0]) + (hitNote ? ' <span class="rc">' + esc(hitNote) + "</span>" : "");
           return opts.href
             ? '<a href="' + esc(opts.href(hit[1], hit[2])) + '"' + attrs + ">" + body + "</a>"
             : "<button" + attrs + ">" + body + "</button>";
