@@ -314,7 +314,7 @@ def strip_css(src):
 
 
 @functools.lru_cache(maxsize=64)
-def _strip_element(tag, body):
+def _strip_body(tag, body):
     return strip_css(body) if tag == "style" else strip_js(body)
 
 
@@ -329,7 +329,7 @@ def strip_comments(page):
         )
         if re.search(r"\bsrc\s*=", attrs) or is_data_script:
             return element.group()
-        return element["open"] + _strip_element(tag, element["body"]) + element["close"]
+        return element["open"] + _strip_body(tag, element["body"]) + element["close"]
 
     return _ELEMENT.sub(strip_element, page)
 
